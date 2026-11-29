@@ -1,6 +1,7 @@
 import {catalog, saveProduct} from './catalog.mjs';
 import {placeOrder, listOrders, updateStatus} from './orders.mjs';
 import {jsonBody, requireValue, ShopError} from './validation.mjs';
+import {lookupOrder} from './tracking.mjs';
 import {assets} from './assets.mjs';
 
 const json = (data,status=200) => Response.json(data,{status,headers:{'Cache-Control':'no-store','X-Content-Type-Options':'nosniff'}});
@@ -20,10 +21,18 @@ async function serve(request,env) {
   if (path==='/api/shop' && method==='GET') return json({products:await catalog(env.DB,isOwner),isOwner});
   if (path==='/api/owner/orders' && method==='GET') return json(await listOrders(env.DB));
   if (path==='/api/orders' && method==='POST') return json(await placeOrder(env.DB,await jsonBody(request)),201);
+  if (path==='/api/orders/lookup' && method==='POST') {
+    const client=request.headers.get('cf-connecting-ip') || request.headers.get('oai-authenticated-user-id') || 'shared';
+    return json(await lookupOrder(env.DB,await jsonBody(request),client));
+  }
   const product=path.match(/^\/api\/owner\/products\/([a-f0-9-]+)$/);
   if(product && method==='PUT'){await saveProduct(env.DB,product[1],await jsonBody(request));return json({saved:true});}
   const order=path.match(/^\/api\/owner\/orders\/([a-f0-9-]+)$/);
-  if(order && method==='PATCH'){await updateStatus(env.DB,order[1],(await jsonBody(request)).status);return json({saved:true});}
+  if(order && method==='PATCH'){
+    const {status,shippingFee}=await jsonBody(request);
+    await updateStatus(env.DB,order[1],status,shippingFee);
+    return json({saved:true});
+  }
   if(path==='/api/owner/images' && method==='POST'){
     requireValue(request.headers.get('content-type')==='image/jpeg','Chọn ảnh JPEG.',415);
     const bytes=new Uint8Array(await request.arrayBuffer());

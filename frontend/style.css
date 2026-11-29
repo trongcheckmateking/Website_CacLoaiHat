@@ -10,3 +10,14 @@ dialog{border:0;border-radius:20px;background:var(--paper);color:var(--ink);widt
 @media(max-width:760px){.wrap{padding-inline:17px}.nav{gap:13px;height:65px}.brand{font-size:26px;gap:7px}.nav nav{gap:9px}.nav nav a{font-size:.83rem}.nav nav #shopLink{display:none}.bag{padding:6px 11px}.hero{margin:17px 0 23px;min-height:185px;grid-template-columns:1.12fr 1fr;border-radius:16px}.heroText{padding:21px 14px}.hero h1{font-size:clamp(2.3rem,8vw,3.4rem)}.hero p{font-size:.86rem}.heroArt .photo{min-height:140px}.heroArt .packet{width:55%;height:68%}.heroArt .label strong{font-size:1.1rem}.sectionHead{align-items:flex-start;flex-direction:column}.grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:20px 12px}.card h3{font-size:1.02rem}.card p{font-size:.9rem}.card .row{align-items:start;flex-direction:column;gap:6px}.photo,.productPhoto{aspect-ratio:1.17}.packet{width:48%}.scatter{right:13%}.card .photo{border-radius:11px}.float:not([hidden]){display:block}footer.wrap{align-items:flex-start;flex-direction:column}.detailArt .packet{width:26%}dialog{padding:0 16px 20px}.row{flex-wrap:wrap}.label small{font-size:.47rem}}
 @media(max-width:340px){.grid{grid-template-columns:1fr}.nav{gap:8px}.brand{font-size:23px}}
 
+.navLookup{border:0;background:transparent;padding:0;font-size:.92rem;text-align:start}
+.discovery{display:grid;grid-template-columns:2fr 1fr 1fr auto;align-items:end;gap:14px;margin-top:22px}
+.discovery label{display:grid;gap:4px;font-size:.92rem}
+.discovery .check{display:flex;align-items:center;gap:8px;min-height:42px}
+.check input{width:18px;height:18px;accent-color:var(--green)}
+.resultCount{color:var(--muted);margin:12px 0 0;font-size:.9rem}
+.amounts{display:grid;gap:4px;padding:12px 0;margin-bottom:12px;border-block:1px solid var(--line)}
+.amounts>div{display:flex;justify-content:space-between;gap:12px}
+.orderState{background:#e2edcf;border-radius:1rem;padding:4px 12px;display:inline-block;margin:4px 0;font-weight:650}
+@media(max-width:760px){.discovery{grid-template-columns:1fr 1fr;gap:8px}.discovery label:first-child{grid-column:1/-1}.navLookup{font-size:.83rem}}
+@media(max-width:520px){.nav{height:auto;display:grid;grid-template-columns:1fr auto;gap:0;padding-block:7px}.nav .bag{grid-area:1/2}.nav nav{grid-column:1/-1;gap:20px;padding-block:4px}.nav nav #shopLink{display:inline}.brand{width:fit-content}}

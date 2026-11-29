@@ -1,8 +1,10 @@
 import {money,esc,art,samples} from './features/catalog.js';
 import {read,save,entries,changeCart,checkout,refresh,api,send} from './features/state.js';
+import {defaultSearch, searchControls, resultsMarkup} from './features/discovery.js';
+import {lookupForm, orderReceipt, shippingForm, orderCode} from './features/tracking.js';
 import {editor,additionalRow,editedProduct,ownerView} from './features/owner.js';
 const $=s=>document.querySelector(s), main=$('#main'), panel=$('#panel'), dialog=$('#dialog');
-let filter='', tab='products', mode='', editing=null, selected=null, grams=0, timer;
+let filters=defaultSearch(), tab='products', mode='', editing=null, selected=null, grams=0, timer;
 const msg=t=>{ $('#toast').textContent=t;clearTimeout(timer);timer=setTimeout(()=>$('#toast').textContent='',2600); };
 function show(content,view) { mode=view;panel.innerHTML=content;if(!dialog.open)dialog.showModal();dialog.scrollTop=0; }
 function err(e) { const friendly=e.name==='QuotaExceededError'?'Bộ nhớ trình duyệt đã đầy. Hãy dùng ảnh nhỏ hơn.':e.message; const el=dialog.open?panel.querySelector('.error'):null;if(el)el.textContent=friendly;else msg(friendly); }
@@ -17,9 +19,10 @@ function draw(){
     main.innerHTML=s.isOwner?ownerView(s,tab):'<div class="pad"><h2>Đăng nhập chủ cửa hàng</h2><p>Dùng tài khoản ChatGPT được chỉ định để đăng sản phẩm và xử lý đơn.</p><a class="btn" target="_top" href="/signin-with-chatgpt?return_to=%2F%3Fview%3Downer">Đăng nhập</a></div>';
     return;
   }
-  const types=[...new Set(active.map(p=>p.type))];if(!types.includes(filter))filter='';
-  const cards=active.filter(p=>!filter||p.type===filter).map(p=>'<article class="card"><button class="artBtn" aria-label="Xem '+esc(p.name)+'" data-product="'+p.id+'">'+art(p)+'</button><h3>'+esc(p.name)+'</h3><p>'+esc(p.description)+'</p><div class="row"><span class="price">Từ '+money(Math.min(...p.variants.map(v=>v.price)))+'</span><button class="secondary" data-product="'+p.id+'">'+(p.variants.some(v=>v.stock)?'Chọn túi':'Xem · hết hàng')+'</button></div></article>').join('');
-  main.innerHTML='<section class="hero"><div class="heroText"><h1>Cửa hàng hạt</h1><p>Chọn loại hạt, trọng lượng và số túi theo ý bạn.</p><a href="#catalog">Xem sản phẩm</a></div><div class="heroArt">'+art(samples[0])+'</div></section><section id="catalog"><div class="sectionHead"><h2>Các loại hạt</h2><div class="filters">'+['',...types].map(f=>'<button class="chip" data-filter="'+esc(f)+'" aria-pressed="'+(filter===f)+'">'+esc(f||'Tất cả')+'</button>').join('')+'</div></div><div class="grid">'+cards+'</div>'+(active.length?'':'<p>Cửa hàng đang cập nhật danh mục. Vui lòng ghé lại sau.</p>')+'</section>';
+  const types=[...new Set(active.map(p=>p.type))];
+  if(!types.includes(filters.type))filters.type='';
+  if(filters.grams && !active.some(p=>p.variants.some(v=>v.grams===Number(filters.grams))))filters.grams='';
+  main.innerHTML='<section class="hero"><div class="heroText"><h1>Cửa hàng hạt</h1><p>Chọn loại hạt, trọng lượng và số túi theo ý bạn.</p><a href="#catalog">Xem sản phẩm</a></div><div class="heroArt">'+art(samples[0])+'</div></section><section id="catalog"><div class="sectionHead"><h2>Các loại hạt</h2><div class="filters">'+['',...types].map(f=>'<button class="chip" data-filter="'+esc(f)+'" aria-pressed="'+(filters.type===f)+'">'+esc(f||'Tất cả')+'</button>').join('')+'</div></div>'+(active.length?searchControls(active,filters)+'<div id="catalogResults">'+resultsMarkup(active,filters)+'</div>':'<p>Cửa hàng đang cập nhật danh mục. Vui lòng ghé lại sau.</p>')+'</section>';
 }
 function detail(id,weight){
   const s=read(),p=s.products.find(p=>p.id===id&&p.active);
@@ -43,8 +46,12 @@ document.addEventListener('click',async e=>{
  try{
   if(b.id==='close'||b.id==='continue'){dialog.close();if(b.id==='continue')location.hash='catalog';return;}
   if(b.id==='cartBtn'||b.id==='floatingCart'){cart();return;}
-  if(b.hasAttribute('data-filter')){filter=b.dataset.filter;draw();$('#catalog').scrollIntoView({block:'nearest'});return;}
-  if(b.dataset.product){detail(b.dataset.product);return;}
+  if(b.hasAttribute('data-filter')){filters.type=b.dataset.filter;draw();$('#catalog').scrollIntoView({block:'nearest'});return;}
+  if(b.id==='clearSearch'){filters=defaultSearch();draw();return;}
+  if(b.id==='trackBtn'||b.id==='anotherLookup'||b.dataset.lookup){
+    show(lookupForm(b.dataset.lookup||''),'lookup');return;
+  }
+  if(b.dataset.product){detail(b.dataset.product,Number(b.dataset.grams));return;}
   if(b.dataset.weight){detail(selected,Number(b.dataset.weight));return;}
   if(b.dataset.tab){tab=b.dataset.tab;await reload();return;}
   if(b.id==='fromSample'){openEdit(null,true);return;}
@@ -52,6 +59,11 @@ document.addEventListener('click',async e=>{
   if(b.id==='moreVariant'){$('#variants').insertAdjacentHTML('beforeend',additionalRow());return;}
   if(b.hasAttribute('data-remove-variant')){b.closest('.variant').remove();return;}
   if(b.dataset.order){
+    if(b.dataset.status==='Đã xác nhận'){
+      const order=read().orders.find(o=>o.id===b.dataset.order);
+      if(order)show(shippingForm(order),'shipping');
+      return;
+    }
     if(b.dataset.status==='Đã hủy' && !window.confirm('Hủy đơn này và hoàn lại số túi vào kho?'))return;
     b.disabled=true;
     try{await api('/api/owner/orders/'+b.dataset.order,send('PATCH',{status:b.dataset.status}));}
@@ -76,8 +88,16 @@ document.addEventListener('submit',async e=>{
    f.dataset.busy='1'; f.querySelector('button.btn').disabled=true;
    const order=await checkout(f);
    draw();
-   show('<h2 id="dialogTitle">Đã nhận đơn hàng</h2><p>Mã đơn <strong>'+order.id.slice(0,8).toUpperCase()+'</strong></p><p>Tiền hàng '+money(order.total)+'. Cửa hàng sẽ liên hệ để xác nhận phí giao.</p><button class="btn" id="continue">Về cửa hàng</button>','success');
+   show('<h2 id="dialogTitle">Đã nhận đơn hàng</h2><p>Mã đơn <strong>'+orderCode(order.id)+'</strong></p><p>Tiền hàng '+money(order.total)+'. Cửa hàng sẽ liên hệ để xác nhận phí giao.</p><p>Lưu mã để tra cứu bằng số điện thoại đã đặt.</p><button class="btn" data-lookup="'+orderCode(order.id)+'">Tra cứu đơn này</button> <button class="secondary" id="continue">Về cửa hàng</button>','success');
    await reload();
+  }else if(f.id==='lookupOrder'){
+   f.querySelector('.btn').disabled=true;
+   const receipt=await api('/api/orders/lookup',send('POST',Object.fromEntries(new FormData(f))));
+   if(f.isConnected && dialog.open)show(orderReceipt(receipt),'receipt');
+  }else if(f.id==='confirmShipping'){
+   f.querySelector('.btn').disabled=true;
+   await api('/api/owner/orders/'+f.dataset.id,send('PATCH',{status:'Đã xác nhận',shippingFee:Number(f.elements.shippingFee.value)}));
+   dialog.close();await reload();msg('Đã xác nhận đơn và ghi phí giao.');
   }else if(f.id==='editor'){
    f.querySelector('button.btn').disabled=true;
    const product=await editedProduct(f,editing);
@@ -89,6 +109,26 @@ document.addEventListener('submit',async e=>{
    err(error);
  }finally{delete f.dataset.busy;const btn=f.querySelector('button.btn');if(btn&&f.isConnected)btn.disabled=false;}
 
+});
+function updateResults(){
+  const target=$('#catalogResults');
+  if(target)target.innerHTML=resultsMarkup(read().products,filters);
+}
+document.addEventListener('input',event=>{
+  const el=event.target;
+  if(el.id==='searchNuts'){filters.query=el.value;updateResults();}
+  if(el.name==='shippingFee'){
+    $('#codPreview').textContent=el.value!=='' && el.validity.valid
+      ? money(Number(el.form.dataset.subtotal)+Number(el.value)):'—';
+  }
+});
+document.addEventListener('change',event=>{
+  const el=event.target;
+  if(el.id==='searchWeight')filters.grams=el.value;
+  else if(el.id==='sortNuts')filters.sort=el.value;
+  else if(el.id==='availableOnly')filters.inStock=el.checked;
+  else return;
+  updateResults();
 });
 async function reload(){
   await refresh(location.hash==='#owner');draw();

@@ -7,7 +7,8 @@ import worker from '../dist/server/index.js';
 const dir=resolve(process.env.SHOP_DATA_DIR||'.shop-data');
 await mkdir(dir+'/images',{recursive:true});
 const ownerMode=process.argv.includes('--owner');
-const port=Number(process.env.PORT || (ownerMode?8001:8000));
+const portIndex=process.argv.indexOf('--port');
+const port=Number((portIndex>=0 && process.argv[portIndex+1]) || process.env.PORT || (ownerMode?8001:8000));
 const email='owner@localhost';
 const env={DB:openLocalDatabase(dir+'/shop.sqlite'),SHOP_OWNER_EMAIL:email,BUCKET:{
   put:(key,data)=>writeFile(dir+'/images/'+key,data),

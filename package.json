@@ -1,0 +1,14 @@
+{
+  "name": "hat-moc",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=24"
+  },
+  "scripts": {
+    "build": "node build.mjs",
+    "dev": "node build.mjs && node backend/dev.mjs",
+    "dev:owner": "node build.mjs && node backend/dev.mjs --owner",
+    "test": "node build.mjs && node --test backend/*.test.mjs frontend/features/*.test.mjs"
+  }
+}
