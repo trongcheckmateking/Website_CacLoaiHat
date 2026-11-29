@@ -26,9 +26,9 @@ Mở `http://127.0.0.1:8000` để thử vai khách. Từ một terminal khác c
 
 ## Chạy trên Sites
 
-Worker phục vụ frontend và API cùng nguồn. Hosting dùng D1 (`DB`) cho dữ liệu, R2 (`BUCKET`) cho ảnh và biến môi trường riêng `SHOP_OWNER_EMAIL` để đối chiếu với email do dịch vụ đăng nhập của Sites xác thực. Dùng `node build.mjs` để tạo `dist/server/index.js`, giữ cả thư mục `drizzle/` khi đóng gói migration. Các route sửa sản phẩm, tải ảnh và đọc đơn kiểm tra quyền phía server. Giữ Worker sau cổng đăng nhập Sites; không đưa bản Worker dùng các header danh tính này lên một endpoint cho phép khách tự cấp các header đó.
+Worker phục vụ frontend và API cùng nguồn. Hosting dùng D1 (`DB`) cho dữ liệu, R2 (`BUCKET`) cho ảnh và biến môi trường riêng `SHOP_OWNER_EMAIL` để đối chiếu với email do dịch vụ đăng nhập của Sites xác thực. Sau khi bàn giao thành công, quyền chủ do tài khoản Hạt Mộc được chỉ định nắm giữ. Dùng `node build.mjs` để tạo `dist/server/index.js`, giữ cả thư mục `drizzle/` khi đóng gói migration. Các route sửa sản phẩm, tải ảnh và đọc đơn kiểm tra quyền phía server. Giữ Worker sau cổng đăng nhập Sites; không đưa bản Worker dùng các header danh tính này lên một endpoint cho phép khách tự cấp các header đó.
 
-Mã nguồn và quyền xem website là hai thiết lập độc lập. Link Sites hiện dùng quyền riêng tư để chủ duyệt trước khi mở bán. Để bàn giao cho chủ khác, cập nhật quyền vào Site cho người đó và đổi `SHOP_OWNER_EMAIL` ở cấu hình môi trường. Chỉ định một email. Để khách bên ngoài mua, mở quyền xem của Site sau khi kiểm tra hàng thật và quy trình giao. Các API của chủ vẫn yêu cầu đúng tài khoản.
+Mã nguồn và quyền xem website là hai thiết lập độc lập. Link Sites hiện dùng quyền riêng tư để chủ duyệt trước khi mở bán. Nếu người nhận dùng thiết bị khác khi Site còn riêng tư, cấp quyền xem Site cho họ trước. Khi cửa hàng sẵn sàng bán, chủ sở hữu Site có thể mở quyền xem cho khách. Quyền quản lý cửa hàng và quyền sở hữu GitHub, hosting, tên miền là các quyền riêng biệt. Các API của chủ vẫn yêu cầu đúng tài khoản.
 
 ## Chỗ sửa thường dùng
 
@@ -47,3 +47,20 @@ Mã nguồn và quyền xem website là hai thiết lập độc lập. Link Sit
 
 Đơn và số túi được ghi trong cùng giao dịch. Khi giá hoặc tồn thay đổi, khách phải kiểm tra lại giỏ. Bấm gửi lại cùng yêu cầu sẽ trả về cùng đơn. Mỗi lần bán làm tăng phiên bản của sản phẩm để một màn hình sửa cũ không thể ghi đè tồn mới.
 
+
+
+## Tài khoản và bàn giao
+
+- **Đăng nhập → Đăng ký tài khoản** sử dụng tên đăng nhập và mật khẩu. Lưu mã khôi phục hiển thị một lần. Quên mật khẩu dùng tên đăng nhập và mã này. Khôi phục hoặc đổi mật khẩu sẽ thu hồi phiên cũ và cấp mã khôi phục mới.
+- Khách đã đăng nhập xem các đơn đặt trong phiên tài khoản tại **Tài khoản → Đơn của tôi**. Khách vãng lai có thể dùng giỏ và tra đơn như trước.
+- Chủ ban đầu dùng danh tính Sites khi chưa có tài khoản Hạt Mộc nào giữ quyền chủ. Tài khoản Hạt Mộc vừa đăng ký luôn là khách. Để bàn giao, người nhận đăng ký trước. Chủ vào **Chủ cửa hàng → Bàn giao**, nhập tên đăng nhập của họ và gửi mã riêng. Mã hết hạn sau 30 phút; cấp mã mới sẽ thay mã đang chờ. Người nhận đăng nhập, vào **Tài khoản → Nhận bàn giao**, nhập mã. Việc nhận thành công chuyển quyền quản trị và gỡ khóa AI của chủ cũ.
+- Khi thử hai vai trên localhost, sử dụng hai hồ sơ trình duyệt. Tài khoản shop đăng nhập qua cookie Secure/HttpOnly/SameSite; hai cổng trên cùng hostname có thể dùng chung cookie. Địa chỉ loopback dùng được để thử, triển khai thật cần HTTPS.
+- Mật khẩu dùng bcryptjs 3.0.3 (cost 10, giới hạn 72 byte UTF-8), mã phiên và mã khôi phục lưu dạng băm. Phiên hết hạn sau 7 ngày. Có giới hạn tần suất cho đăng ký, đăng nhập, khôi phục và nhận mã. Thư viện bcryptjs và giấy phép đi kèm tại `backend/vendor/bcryptjs/`, từ https://github.com/dcodeIO/bcrypt.js/tree/v3.0.3.
+
+## Chatbot dùng API
+
+1. Tạo khóa tại [Groq Console](https://console.groq.com/keys) hoặc [Google AI Studio](https://aistudio.google.com/apikey).
+2. Chủ mở **Chủ cửa hàng → Trợ lý AI**, chọn đúng nhà cung cấp, dán khóa và bấm **Kiểm tra và bật**. Hệ thống gửi một tin thử tới nhà cung cấp; chỉ ghi cấu hình mới sau khi thành công. Chủ có thể ngắt kết nối để xóa khóa. Nếu lượt kiểm tra trả lỗi, kiểm tra quyền dùng model, hạn mức và kết nối mạng của Worker.
+3. Khách dùng **Hỏi AI** trên thanh điều hướng. Backend gửi tối đa 7 lượt tin gần đây và dữ liệu công khai của tối đa 80 quy cách đang bán. Nội dung khách gõ được gửi đến nhà cung cấp đã chọn. Hệ thống không đọc hồ sơ cá nhân hoặc lịch sử đơn làm ngữ cảnh cho mô hình. Hội thoại được giữ trong bộ nhớ trang.
+4. Endpoint `POST /api/chat` gọi Groq (`openai/gpt-oss-20b`) hoặc Gemini (`gemini-3.1-flash-lite`). Có giới hạn 12 yêu cầu/10 phút theo khách và 200 yêu cầu/ngày cho cửa hàng. Hạn mức và phí thực tế do tài khoản nhà cung cấp quyết định.
+5. Biến bí mật `SHOP_CHAT_WRAP_KEY` chứa 32 byte ngẫu nhiên được mã hóa Base64. Worker dùng AES-GCM để mã hóa khóa API trước khi ghi D1. Giữ nguyên biến này qua các lần triển khai, lưu trong phần bí mật của dịch vụ hosting. Bản chạy local dùng khóa riêng trong `.shop-data/`. Khi chuyển sang host mới phải mang theo khóa mã hóa hoặc yêu cầu chủ nhập lại khóa nhà cung cấp.

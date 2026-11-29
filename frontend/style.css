@@ -21,3 +21,10 @@ dialog{border:0;border-radius:20px;background:var(--paper);color:var(--ink);widt
 .orderState{background:#e2edcf;border-radius:1rem;padding:4px 12px;display:inline-block;margin:4px 0;font-weight:650}
 @media(max-width:760px){.discovery{grid-template-columns:1fr 1fr;gap:8px}.discovery label:first-child{grid-column:1/-1}.navLookup{font-size:.83rem}}
 @media(max-width:520px){.nav{height:auto;display:grid;grid-template-columns:1fr auto;gap:0;padding-block:7px}.nav .bag{grid-area:1/2}.nav nav{grid-column:1/-1;gap:20px;padding-block:4px}.nav nav #shopLink{display:inline}.brand{width:fit-content}}
+
+.accountTools{display:flex;flex-wrap:wrap;gap:8px;margin:16px 0}
+.chatLog{display:grid;gap:10px;max-height:38vh;overflow:auto}
+.chatLine{background:#e8eddc;border-radius:12px;padding:8px 14px}.chatLine.user{background:white}
+.chatLine p{white-space:pre-wrap;overflow-wrap:anywhere;margin:4px 0}
+.nav nav{flex-wrap:wrap}.navLookup[hidden]{display:none}
+@media(max-width:520px){.nav nav{gap:5px 14px}.nav nav button,.nav nav a{min-height:32px;align-content:center}}

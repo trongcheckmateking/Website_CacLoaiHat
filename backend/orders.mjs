@@ -5,7 +5,7 @@ async function fingerprint(data) {
   return Array.from(new Uint8Array(digest), byte => byte.toString(16).padStart(2,'0')).join('');
 }
 
-export async function placeOrder(db, input) {
+export async function placeOrder(db, input, accountId=null) {
   const id = input.id;
   requireValue(uuidPattern.test(id), 'Mã gửi đơn không hợp lệ.');
   const recipient = textField(input.recipient,80,'tên người nhận');
@@ -23,8 +23,8 @@ export async function placeOrder(db, input) {
   });
   const total = items.reduce((n,item)=>n+item.qty*item.price,0);
   const hash = await fingerprint({recipient,phone,address,items});
-  const statements = [db.prepare('INSERT INTO orders(id,request_hash,recipient,phone,address,created) VALUES(?,?,?,?,?,?)')
-    .bind(id,hash,recipient,phone,address,new Date().toISOString())];
+  const statements = [db.prepare('INSERT INTO orders(id,request_hash,recipient,phone,address,created,account_id) VALUES(?,?,?,?,?,?,?)')
+    .bind(id,hash,recipient,phone,address,new Date().toISOString(),accountId)];
   for (const item of items) {
     statements.push(db.prepare(`INSERT INTO order_lines(order_id,product_id,grams,qty,price,name)
       VALUES(?,?,?,?,?,COALESCE((SELECT name FROM products WHERE id=?),''))`)
@@ -40,10 +40,12 @@ export async function placeOrder(db, input) {
   return {id,total};
 }
 
-export async function listOrders(db) {
-  const {results} = await db.prepare(`SELECT o.id,o.created,o.recipient,o.phone,o.address,o.status,o.shipping_fee AS shippingFee,
+export async function listOrders(db,accountId=null) {
+  const query = db.prepare(`SELECT o.id,o.created,o.recipient,o.phone,o.address,o.status,o.shipping_fee AS shippingFee,
     l.name,l.qty,l.grams,l.price FROM orders o JOIN order_lines l ON o.id=l.order_id
-    ORDER BY o.created DESC,o.id,l.product_id,l.grams`).all();
+    ${accountId?'WHERE o.account_id=?':''}
+    ORDER BY o.created DESC,o.id,l.product_id,l.grams`);
+  const {results}=await (accountId?query.bind(accountId):query).all();
   const orders = new Map();
   for (const {name,qty,grams,price,...fields} of results) {
     if (!orders.has(fields.id)) orders.set(fields.id,{...fields,total:0,items:[]});

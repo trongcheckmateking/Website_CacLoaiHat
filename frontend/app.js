@@ -1,3 +1,4 @@
+import {featureClick,featureSubmit} from './features/account-chat.js';
 import {money,esc,art,samples} from './features/catalog.js';
 import {read,save,entries,changeCart,checkout,refresh,api,send} from './features/state.js';
 import {defaultSearch, searchControls, resultsMarkup} from './features/discovery.js';
@@ -10,13 +11,15 @@ function show(content,view) { mode=view;panel.innerHTML=content;if(!dialog.open)
 function err(e) { const friendly=e.name==='QuotaExceededError'?'Bộ nhớ trình duyệt đã đầy. Hãy dùng ảnh nhỏ hơn.':e.message; const el=dialog.open?panel.querySelector('.error'):null;if(el)el.textContent=friendly;else msg(friendly); }
 function draw(){
   const s=read(),owner=location.hash==='#owner', active=s.products.filter(p=>p.active);
+  $('#chatLink').hidden=!s.chatProvider;
+  $('#accountLink').textContent=s.username?'Tài khoản':'Đăng nhập';
   const totalQty=s.cart.reduce((n,l)=>n+l.qty,0);
   $('#count').textContent=totalQty;
   $('#floatingCart').hidden=owner||!totalQty;
   $('#floatingCart').textContent='Xem giỏ hàng · '+totalQty+' túi';
   $('#shopLink').setAttribute('aria-current',owner?'false':'page');$('#ownerLink').setAttribute('aria-current',owner?'page':'false');
   if(owner){
-    main.innerHTML=s.isOwner?ownerView(s,tab):'<div class="pad"><h2>Đăng nhập chủ cửa hàng</h2><p>Dùng tài khoản ChatGPT được chỉ định để đăng sản phẩm và xử lý đơn.</p><a class="btn" target="_top" href="/signin-with-chatgpt?return_to=%2F%3Fview%3Downer">Đăng nhập</a></div>';
+    main.innerHTML=s.isOwner?ownerView(s,tab):'<div class="pad"><h2>Quản lý cửa hàng</h2><p>Đăng nhập tài khoản Hạt Mộc đã nhận bàn giao. Người nhận mới nhập mã tại mục Tài khoản.</p><button class="btn" data-feature="account">Tài khoản Hạt Mộc</button><p><a target="_top" href="/signin-with-chatgpt?return_to=%2F%3Fview%3Downer">Đăng nhập quản trị ban đầu bằng ChatGPT</a></p></div>';
     return;
   }
   const types=[...new Set(active.map(p=>p.type))];
@@ -41,9 +44,11 @@ function openEdit(id,template=false){
   const draft=template?{...samples[0],active:false,variants:samples[0].variants.map(v=>({...v,stock:0}))}:null;
   show(editor(current??draft),'edit');
 }
+const featureContext={show,open:()=>dialog.open,close:()=>dialog.close(),refresh:reload,msg};
 document.addEventListener('click',async e=>{
  const b=e.target.closest('button');if(!b)return;
  try{
+  if(b.dataset.feature){await featureClick(b.dataset.feature,featureContext);return;}
   if(b.id==='close'||b.id==='continue'){dialog.close();if(b.id==='continue')location.hash='catalog';return;}
   if(b.id==='cartBtn'||b.id==='floatingCart'){cart();return;}
   if(b.hasAttribute('data-filter')){filters.type=b.dataset.filter;draw();$('#catalog').scrollIntoView({block:'nearest'});return;}
@@ -79,6 +84,7 @@ document.addEventListener('click',async e=>{
 document.addEventListener('submit',async e=>{
  e.preventDefault();const f=e.target;
  try{
+  if(f.dataset.featureForm){await featureSubmit(f,featureContext);return;}
   if(f.id==='pick'){
    const s=read(),qty=Number(f.querySelector('input').value),old=s.cart.find(l=>l.id===selected&&l.grams===grams);
    changeCart(s,selected,grams,qty+(old?.qty??0));save(s);draw();

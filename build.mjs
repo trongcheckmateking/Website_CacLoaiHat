@@ -13,8 +13,12 @@ await collect('frontend');
 await mkdir('dist/server',{recursive:true});
 await mkdir('dist/.openai',{recursive:true});
 await copyFile('.openai/hosting.json','dist/.openai/hosting.json');
-const modules=['validation','catalog','orders','tracking','worker'];
+const modules=['validation','catalog','orders','tracking','accounts','chat','worker'];
 let bundle='const assets = '+JSON.stringify(assets)+';\n';
+// The upstream bcrypt module prefers Web Crypto. Drop its Node-only fallback in the Worker build.
+const bcryptSource=await readFile('backend/vendor/bcryptjs/index.js','utf8');
+bundle+='const bcrypt = (()=>{\n'+bcryptSource.replace('import nodeCrypto from "crypto";','const nodeCrypto=null;')
+  .replace(/^export default /m,'return ').replace(/^export /gm,'')+'\n})();\n';
 for (const name of modules) {
   const source=await readFile('backend/'+name+'.mjs','utf8');
   bundle+=source.replace(/^import .*?;\n/gm,'').replace(/^export (?!default)/gm,'')+'\n';

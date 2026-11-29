@@ -1,3 +1,4 @@
+import {randomBytes} from 'node:crypto';
 import {createServer} from 'node:http';
 import {mkdir,writeFile,readFile} from 'node:fs/promises';
 import {resolve} from 'node:path';
@@ -10,14 +11,17 @@ const ownerMode=process.argv.includes('--owner');
 const portIndex=process.argv.indexOf('--port');
 const port=Number((portIndex>=0 && process.argv[portIndex+1]) || process.env.PORT || (ownerMode?8001:8000));
 const email='owner@localhost';
-const env={DB:openLocalDatabase(dir+'/shop.sqlite'),SHOP_OWNER_EMAIL:email,BUCKET:{
+const keyFile=dir+'/chat-key';
+try {await writeFile(keyFile,randomBytes(32).toString('base64'),{mode:0o600,flag:'wx'});}
+catch(error){if(error.code!=='EEXIST')throw error;}
+const env={SHOP_CHAT_WRAP_KEY:await readFile(keyFile,'utf8'),DB:openLocalDatabase(dir+'/shop.sqlite'),SHOP_OWNER_EMAIL:email,BUCKET:{
   put:(key,data)=>writeFile(dir+'/images/'+key,data),
   async get(key){try{return {body:await readFile(dir+'/images/'+key)};}catch(error){if(error.code==='ENOENT')return null;throw error;}}
 }};
 createServer(async(req,res)=>{
   try{
     const headers=new Headers();
-    for(const key of ['content-type','origin']) if(req.headers[key])headers.set(key,req.headers[key]);
+    for(const key of ['content-type','origin','cookie']) if(req.headers[key])headers.set(key,req.headers[key]);
     if(ownerMode){headers.set('oai-authenticated-user-id','local-owner');headers.set('oai-authenticated-user-email',email);}
     const chunks=[];let size=0;
     for await(const chunk of req){size+=chunk.length;if(size>650000){res.writeHead(413);res.end();return;}chunks.push(chunk);}
