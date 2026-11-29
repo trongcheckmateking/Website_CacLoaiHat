@@ -30,7 +30,7 @@ Mở `http://127.0.0.1:8000` để thử vai khách. Từ một terminal khác c
 
 Worker phục vụ frontend và API cùng nguồn. Hosting dùng D1 (`DB`) cho dữ liệu, R2 (`BUCKET`) cho ảnh và biến môi trường riêng `SHOP_OWNER_EMAIL` để đối chiếu với email do dịch vụ đăng nhập của Sites xác thực. Sau khi bàn giao thành công, quyền chủ do tài khoản Hạt Mộc được chỉ định nắm giữ. Dùng `node build.mjs` để tạo `dist/server/index.js`, giữ cả thư mục `drizzle/` khi đóng gói migration. Các route sửa sản phẩm, tải ảnh và đọc đơn kiểm tra quyền phía server. Giữ Worker sau cổng đăng nhập Sites; không đưa bản Worker dùng các header danh tính này lên một endpoint cho phép khách tự cấp các header đó.
 
-Mã nguồn và quyền xem website là hai thiết lập độc lập. Link Sites hiện dùng quyền riêng tư để chủ duyệt trước khi mở bán. Nếu người nhận dùng thiết bị khác khi Site còn riêng tư, cấp quyền xem Site cho họ trước. Khi cửa hàng sẵn sàng bán, chủ sở hữu Site có thể mở quyền xem cho khách. Quyền quản lý cửa hàng và quyền sở hữu GitHub, hosting, tên miền là các quyền riêng biệt. Các API của chủ vẫn yêu cầu đúng tài khoản.
+Mã nguồn và quyền xem website là hai thiết lập độc lập. Xem quyền truy cập hiện hành trong phần chia sẻ của Sites. Với link công khai, khách có thể xem sản phẩm và thêm giỏ ngay. Với link hạn chế, khách cần quyền xem Site trước khi vào cửa hàng. Quyền quản lý cửa hàng và quyền sở hữu GitHub, hosting, tên miền là các quyền riêng biệt. Các API của chủ vẫn yêu cầu đúng tài khoản.
 
 ## Chỗ sửa thường dùng
 
