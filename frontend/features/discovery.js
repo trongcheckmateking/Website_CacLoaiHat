@@ -47,8 +47,8 @@ export function searchControls(products, filters) {
 export function resultsMarkup(products, filters, showCount=true) {
   const hits=findBags(products,filters);
   if (!hits.length) return '<p>Chưa có sản phẩm phù hợp.</p><button class="secondary" id="clearSearch">Xóa bộ lọc</button>';
-  return `${showCount?`<p class="resultCount">${hits.length} sản phẩm</p>`:''}<div class="grid">${hits.map(({product:p,offer,available})=>
-    `<article class="card"><button class="artBtn" aria-label="${translate('Xem')} ${esc(p.name)}" data-product="${p.id}" data-grams="${offer.grams}">${art(p)}</button>
+  return `${showCount?`<p class="resultCount">${hits.length} sản phẩm</p>`:''}<div class="grid">${hits.map(({product:p,offer,available},index)=>
+    `<article class="card"><button class="artBtn" aria-label="${translate('Xem')} ${esc(p.name)}" data-product="${p.id}" data-grams="${offer.grams}">${art(p,{lazy:index>=3})}</button>
       <h3 translate="no">${esc(p.name)}</h3><p translate="no">${esc(p.description)}</p>
       <div class="row"><span class="price">${money(offer.price)} · ${offer.grams} g</span>
       <button class="secondary" data-product="${p.id}" data-grams="${offer.grams}">${available?'Chọn túi':'Xem · hết hàng'}</button></div>

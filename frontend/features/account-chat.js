@@ -7,12 +7,30 @@ const providerLabel=provider=>provider==='groq'?'Groq':'Gemini';
 const button=(action,label)=>`<button type="button" class="secondary" data-feature="${action}">${label}</button>`;
 const field=(name,label,type,auto='off',extra='')=>`<label class="field">${label}<input name="${name}" type="${type}" autocomplete="${auto}" required ${extra}></label>`;
 const userField=()=>field('username','Tên đăng nhập','text','username','minlength="3" maxlength="32" autocapitalize="none" spellcheck="false"');
-const pass=(name,label,existing=false)=>field(name,label,'password',existing?'current-password':'new-password',existing?'':'minlength="15"');
+function pass(name,label,existing=false){
+  const id='account-'+name;
+  return `<div class="field"><label for="${id}">${label}</label><div class="passwordField">
+    <input id="${id}" name="${name}" type="password" autocomplete="${existing?'current-password':'new-password'}"
+      autocapitalize="none" spellcheck="false" required ${existing?'':'minlength="9" pattern=".{9,}"'}>
+    <button type="button" class="passwordEye" aria-controls="${id}" aria-label="Hiện mật khẩu" aria-pressed="false" title="Hiện mật khẩu">
+      <svg class="icon" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/>
+        <path class="eyeSlash" d="m3 3 18 18"/>
+      </svg>
+    </button></div></div>`;
+}
+export function togglePassword(button){
+  const input=document.getElementById(button.getAttribute('aria-controls'));
+  const show=input.type==='password';
+  input.type=show?'text':'password';
+  button.setAttribute('aria-pressed',String(show));
+  button.title=translate(show?'Ẩn mật khẩu':'Hiện mật khẩu');
+}
 const failure='<p class="error" role="alert"></p>';
 const form=(id,inputs,submit)=>`<form data-feature-form="${id}">${inputs}${failure}<button class="btn">${submit}</button></form>`;
 const title=text=>`<h2 id="dialogTitle">${text}</h2>`;
 const panel=(context,markup)=>context.show(markup,'accountChat');
-const note='<p class="muted">Dùng cụm mật khẩu từ 15 ký tự, tối đa 72 byte UTF-8.</p>';
+const note='<p class="muted">Mật khẩu cần ít nhất 9 ký tự, tối đa 72 byte UTF-8.</p>';
 
 function accountView(){
   const state=read();

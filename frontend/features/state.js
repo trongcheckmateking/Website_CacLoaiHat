@@ -1,4 +1,4 @@
-const cartKey='hatmoc.cart.v2';
+export const cartKey='hatmoc.cart.v2';
 const requestKey='hatmoc.checkout.v2';
 let shop={products:[],orders:[],isOwner:false};
 

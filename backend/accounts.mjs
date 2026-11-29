@@ -15,8 +15,8 @@ function usernameOf(input) {
   return username;
 }
 function checkPassword(password) {
-  requireValue(typeof password==='string' && [...password].length>=15 && new TextEncoder().encode(password).length<=72,
-    'Dùng cụm mật khẩu từ 15 ký tự, tối đa 72 byte UTF-8.');
+  requireValue(typeof password==='string' && [...password].length>=9 && new TextEncoder().encode(password).length<=72,
+    'Mật khẩu cần ít nhất 9 ký tự, tối đa 72 byte UTF-8.');
 }
 function cookieToken(request){
   return (request.headers.get('cookie')||'').match(/(?:^|;\s*)__Host-hatmoc=([a-f0-9]{64})(?:;|$)/)?.[1];

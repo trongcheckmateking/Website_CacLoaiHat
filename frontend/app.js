@@ -1,10 +1,10 @@
 import {applyPreferences,localize,translate,updatePreference} from './features/preferences.js';
-import {setupNavigation,updateNav,preferencesView,closeDrawer} from './features/navigation.js';
+import {setupNavigation,updateNav,updateCartBadge,preferencesView,closeDrawer} from './features/navigation.js';
 import {overview,fullCatalog,storeDetails} from './features/storefront.js';
 import {cartView} from './features/cart.js';
-import {featureClick,featureSubmit} from './features/account-chat.js';
+import {featureClick,featureSubmit,togglePassword} from './features/account-chat.js';
 import {money,esc,art,samples} from './features/catalog.js';
-import {read,save,changeCart,checkout,refresh,api,send} from './features/state.js';
+import {read,save,cartKey,changeCart,checkout,refresh,api,send} from './features/state.js';
 import {defaultSearch, resultsMarkup} from './features/discovery.js';
 import {lookupForm, orderReceipt, shippingForm, orderCode} from './features/tracking.js';
 import {editor,additionalRow,editedProduct,ownerView} from './features/owner.js';
@@ -49,6 +49,7 @@ const featureContext={resumeCheckout,show,open:()=>dialog.open,close:()=>dialog.
 document.addEventListener('click',async e=>{
  const b=e.target.closest('button');if(!b)return;
  try{
+  if(b.classList.contains('passwordEye')){togglePassword(b);return;}
   if(b.id==='preferencesBtn'){show(preferencesView(),'preferences');return;}
   if(b.id==='checkoutLogin'){checkoutPending=true;await featureClick('customer-login',featureContext);return;}
   if(b.dataset.feature){await featureClick(b.dataset.feature,featureContext);return;}
@@ -82,7 +83,10 @@ document.addEventListener('click',async e=>{
   }
   if(b.id==='viewOrders'){dialog.close();tab='orders';location.hash='owner';draw();return;}
   if(b.dataset.line!==undefined||b.dataset.remove!==undefined){
-   const s=read(),l=s.cart[Number(b.dataset.line??b.dataset.remove)];if(l)changeCart(s,l.id,l.grams,b.dataset.remove!==undefined?0:l.qty+Number(b.dataset.delta));save(s);draw();cart();
+   const s=read(),l=s.cart[Number(b.dataset.line??b.dataset.remove)];
+   if(!l)return;
+   changeCart(s,l.id,l.grams,b.dataset.remove!==undefined?0:l.qty+Number(b.dataset.delta));
+   save(s);updateCartBadge(s.cart);cart();
   }
  }catch(error){err(error);}
 });
@@ -92,7 +96,7 @@ document.addEventListener('submit',async e=>{
   if(f.dataset.featureForm){await featureSubmit(f,featureContext);return;}
   if(f.id==='pick'){
    const s=read(),qty=Number(f.querySelector('input').value),old=s.cart.find(l=>l.id===selected&&l.grams===grams);
-   changeCart(s,selected,grams,qty+(old?.qty??0));save(s);draw();
+   changeCart(s,selected,grams,qty+(old?.qty??0));save(s);updateCartBadge(s.cart);
    if(e.submitter?.name==='buy')cart();else{dialog.close();msg('Đã thêm '+qty+' túi vào giỏ.');}
   }else if(f.id==='checkout'){
    if(f.dataset.busy)return;
@@ -139,7 +143,8 @@ document.addEventListener('input',event=>{
 document.addEventListener('change',event=>{
   const el=event.target;
   if(el.id==='language'||el.id==='theme'){
-    updatePreference(el.id,el.value);applyPreferences();draw();localize(document.body);localize(document.head);
+    updatePreference(el.id,el.value);applyPreferences();
+    if(el.id==='language'){draw();localize(document.body);localize(document.head);}
     return;
   }
   if(el.id==='searchWeight')filters.grams=el.value;
@@ -160,8 +165,19 @@ async function navigate(){
 if(new URLSearchParams(location.search).get('view')==='owner')history.replaceState(null,'','#owner');
 window.addEventListener('hashchange',navigate);
 window.addEventListener('storage',event=>{
-  if(event.key==='hatmoc.preferences.v1'){applyPreferences();localize(document.body);localize(document.head);if(dialog.open&&mode==='preferences')show(preferencesView(),mode);}
-  draw();if(dialog.open&&mode==='cart')cart();
+  if(event.key==='hatmoc.preferences.v1'||event.key===null){
+    const previousLanguage=document.documentElement.lang;
+    applyPreferences();
+    if(previousLanguage!==document.documentElement.lang){
+      draw();localize(document.body);localize(document.head);
+      if(dialog.open&&mode==='cart')cart();
+    }
+    if(dialog.open&&mode==='preferences')show(preferencesView(),mode);
+  }
+  if(event.key===cartKey||event.key===null){
+    updateCartBadge(read().cart);
+    if(dialog.open&&mode==='cart')cart();
+  }
 });
 dialog.addEventListener('close',()=>{if(!dialog.open)checkoutPending=false;});
 document.addEventListener('visibilitychange',()=>{if(!document.hidden&&!dialog.open)reload().catch(err);});

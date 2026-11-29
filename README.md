@@ -54,7 +54,7 @@ Mã nguồn và quyền xem website là hai thiết lập độc lập. Xem quy�
 
 ## Tài khoản và bàn giao
 
-- **Đăng nhập → Khách mua hàng → Đăng ký tài khoản** sử dụng tên đăng nhập và mật khẩu. Lưu mã khôi phục hiển thị một lần. Quên mật khẩu dùng tên đăng nhập và mã này. Khôi phục hoặc đổi mật khẩu sẽ thu hồi phiên cũ và cấp mã khôi phục mới.
+- **Đăng nhập → Khách mua hàng → Đăng ký tài khoản** sử dụng tên đăng nhập và mật khẩu từ 9 ký tự, tối đa 72 byte UTF-8. Bấm biểu tượng mắt để xem hoặc ẩn mật khẩu đang nhập. Lưu mã khôi phục hiển thị một lần. Quên mật khẩu dùng tên đăng nhập và mã này. Khôi phục hoặc đổi mật khẩu sẽ thu hồi phiên cũ và cấp mã khôi phục mới.
 - Khách đã đăng nhập xem các đơn đặt trong phiên tài khoản tại **Tài khoản → Đơn của tôi**. Khách vãng lai có thể chọn túi và chỉnh giỏ. Đặt hàng và tra đơn yêu cầu một phiên tài khoản. API tra đơn đối chiếu tài khoản, mã đơn và số điện thoại. Đơn cũ được đặt khi chưa đăng nhập vẫn nằm trong màn hình của chủ, khách cần liên hệ cửa hàng để tra.
 - Chủ ban đầu dùng danh tính Sites khi chưa có tài khoản Hạt Mộc nào giữ quyền chủ. Tài khoản Hạt Mộc vừa đăng ký luôn là khách. Để bàn giao, người nhận đăng ký trước. Chủ vào **Chủ cửa hàng → Bàn giao**, nhập tên đăng nhập của họ và gửi mã riêng. Mã hết hạn sau 30 phút; cấp mã mới sẽ thay mã đang chờ. Người nhận đăng nhập, vào **Tài khoản → Nhận bàn giao**, nhập mã. Việc nhận thành công chuyển quyền quản trị và gỡ khóa AI của chủ cũ.
 - Khi thử hai vai trên localhost, sử dụng hai hồ sơ trình duyệt. Tài khoản shop đăng nhập qua cookie Secure/HttpOnly/SameSite; hai cổng trên cùng hostname có thể dùng chung cookie. Địa chỉ loopback dùng được để thử, triển khai thật cần HTTPS.

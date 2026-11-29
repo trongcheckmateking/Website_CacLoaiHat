@@ -33,11 +33,14 @@ export function setupNavigation(){
     if(e.target.closest('a, #navigation button'))closeDrawer();
   });
 }
-export function updateNav(state,route){
-  const count=state.cart.reduce((n,l)=>n+l.qty,0);
+export function updateCartBadge(cart){
+  const count=cart.reduce((n,l)=>n+l.qty,0);
   const badge=document.querySelector('#count');
   badge.textContent=count;badge.hidden=count===0;
   document.querySelector('#cartBtn').setAttribute('aria-label',translate('Giỏ hàng')+(count?' ('+count+')':''));
+}
+export function updateNav(state,route){
+  updateCartBadge(state.cart);
   document.querySelector('#trackBtn').hidden=!state.username;
   document.querySelector('#chatLink').hidden=!state.chatProvider;
   document.querySelector('#accountLink span').textContent=translate(state.username?'Tài khoản':'Đăng nhập');

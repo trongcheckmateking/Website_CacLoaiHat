@@ -7,11 +7,14 @@ test('registration, guest boundaries, invitation, recovery, session invalidation
   const db=openLocalDatabase(':memory:');t.after(()=>db.close());
   const env={DB:db,SHOP_OWNER_EMAIL:'platform@example.test',SHOP_CHAT_WRAP_KEY:btoa('k'.repeat(32))};
   const platform={'oai-authenticated-user-id':'platform-owner','oai-authenticated-user-email':env.SHOP_OWNER_EMAIL};
-  const pw='My long testing passphrase',nextPassword='Another long testing passphrase';
+  const pw='abcdefghi',nextPassword='12345678🌰';
   const call=(path,body,headers={},method=body===undefined?'GET':'POST')=>worker.fetch(new Request('https://test.example'+path,{
     method,headers:{'Content-Type':'application/json',...headers},body:body===undefined?undefined:JSON.stringify(body)}),env);
   const cookie=response=>({Cookie:response.headers.get('set-cookie').split(';')[0]});
-  assert.equal((await call('/api/account/register',{username:'bob',password:'12345'})).status,400);
+  // The lower bound counts Unicode code points. bcrypt also has a 72-byte ceiling.
+  for(const invalid of ['12345678','1234567🌰','🌰'.repeat(19)]){
+    assert.equal((await call('/api/account/register',{username:'bob',password:invalid})).status,400);
+  }
   const registration=await call('/api/account/register',{username:'Buyer',password:pw,isOwner:true});
   assert.equal(registration.status,200);
   assert.match(registration.headers.get('set-cookie'),/HttpOnly; Secure; SameSite=Lax/);
