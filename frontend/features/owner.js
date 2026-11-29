@@ -1,3 +1,4 @@
+import {api} from './state.js';
 import {money,esc} from './catalog.js';
 const variantRow = v => '<div class="variant"><label>Trọng lượng (g)<input name="grams" type="number" min="1" max="100000" value="'+v.grams+'" required></label><label>Giá (đồng)<input name="price" type="number" min="1" max="99999999" value="'+v.price+'" required></label><label>Số túi<input name="stock" type="number" min="0" max="99999" value="'+v.stock+'" required></label><button class="link" type="button" data-remove-variant aria-label="Xóa quy cách">Xóa</button></div>';
 export function editor(p) {
@@ -11,7 +12,10 @@ async function photo(file) {
   const canvas=document.createElement('canvas');
   canvas.width=Math.max(1,Math.round(bitmap.width*scale));canvas.height=Math.max(1,Math.round(bitmap.height*scale));
   const ctx=canvas.getContext('2d');ctx.fillStyle='white';ctx.fillRect(0,0,canvas.width,canvas.height);ctx.drawImage(bitmap,0,0,canvas.width,canvas.height);bitmap.close();
-  return canvas.toDataURL('image/jpeg',.78);
+  const blob=await new Promise(resolve=>canvas.toBlob(resolve,'image/jpeg',.8));
+  if(!blob) throw Error('Chưa thể đọc ảnh này. Hãy thử ảnh khác.');
+  const result=await api('/api/owner/images',{method:'POST',headers:{'Content-Type':'image/jpeg'},body:blob});
+  return result.image;
 }
 export async function editedProduct(form,p) {
   const data = new FormData(form);
@@ -23,8 +27,12 @@ export async function editedProduct(form,p) {
   return {...p,...fields,id:p?.id??crypto.randomUUID(), active:data.get('active')==='yes', variants,
     image:file.size?await photo(file):p?.image??'',theme:p?.theme??['#65745b','#e0dfca']};
 }
+function actions(o) {
+  const next=o.status==='Mới nhận'?['Đã xác nhận','Đã hủy']:o.status==='Đã xác nhận'?['Hoàn tất']:[];
+  return next.map(status=>'<button class="secondary" data-order="'+o.id+'" data-status="'+status+'">'+({'Đã xác nhận':'Xác nhận','Đã hủy':'Hủy đơn','Hoàn tất':'Hoàn tất'})[status]+'</button>').join('');
+}
 export function ownerView(state,tab) {
   const products=state.products.map(p=>'<div class="managerRow"><div><strong>'+esc(p.name)+'</strong><div>'+esc(p.variants.map(v=>v.grams+' g · '+v.stock+' túi').join(' / '))+(p.active?'':' · Đang ẩn')+'</div></div><button class="secondary" data-edit="'+p.id+'">Sửa</button></div>').join('');
-  const orders=state.orders.map(o=>'<article class="order"><div class="row"><b>Đơn '+o.id.slice(0,8).toUpperCase()+'</b><span>'+o.status+'</span></div><p>'+esc(o.recipient)+' · '+new Date(o.created).toLocaleString('vi-VN')+'</p>'+o.items.map(l=>'<div>'+esc(l.name)+' · '+l.grams+' g × '+l.qty+' · '+money(l.price*l.qty)+'</div>').join('')+'<div class="row"><strong>Tạm tính '+money(o.total)+'</strong>'+(o.status==='Mới nhận'?'<button class="btn" data-confirm="'+o.id+'">Xác nhận đơn</button>':'')+'</div></article>').join('');
-  return '<div class="pad"><h2>Quản lý cửa hàng</h2><p class="notice">Chế độ thử trên thiết bị này. Đăng sản phẩm và đặt thử ở mục Cửa hàng để xem kết quả.</p><div class="filters"><button class="chip" data-tab="products" aria-pressed="'+(tab==='products')+'">Sản phẩm</button><button class="chip" data-tab="orders" aria-pressed="'+(tab==='orders')+'">Đơn thử ('+state.orders.length+')</button></div><div class="pad">'+(tab==='products'?'<div class="row"><h3>Sản phẩm ('+state.products.length+')</h3><button class="btn" id="newProduct">Thêm sản phẩm</button></div>'+products:'<h3>Đơn đã nhận</h3>'+(orders||'<p>Chưa có đơn thử nào.</p>'))+'</div></div>';
+  const orders=state.orders.map(o=>'<article class="order"><div class="row"><b>Đơn '+o.id.slice(0,8).toUpperCase()+'</b><span>'+o.status+'</span></div><p>'+esc(o.recipient)+' · <a href="tel:'+esc(o.phone)+'">'+esc(o.phone)+'</a><br>'+esc(o.address)+'<br>'+new Date(o.created).toLocaleString('vi-VN')+'</p>'+o.items.map(l=>'<div>'+esc(l.name)+' · '+l.grams+' g × '+l.qty+' · '+money(l.price*l.qty)+'</div>').join('')+'<div class="row"><strong>Tạm tính '+money(o.total)+'</strong>'+actions(o)+'</div></article>').join('');
+  return '<div class="pad"><h2>Quản lý cửa hàng</h2><p class="muted">Cập nhật quy cách, giá bán và số túi còn lại.</p><div class="filters"><button class="chip" data-tab="products" aria-pressed="'+(tab==='products')+'">Sản phẩm</button><button class="chip" data-tab="orders" aria-pressed="'+(tab==='orders')+'">Đơn hàng ('+state.orders.length+')</button></div><div class="pad">'+(tab==='products'?'<div class="row"><h3>Sản phẩm ('+state.products.length+')</h3><button class="btn" id="newProduct">Thêm sản phẩm</button></div>'+products+(products?'':'<p>Đăng sản phẩm đầu tiên hoặc <button class="link" id="fromSample">điền từ mẫu mắc ca</button>. Kiểm tra giá và tồn trước khi bật bán.</p>'):'<h3>Đơn đã nhận</h3>'+(orders||'<p>Đơn mới sẽ xuất hiện tại đây.</p>'))+'</div></div>';
 }

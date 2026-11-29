@@ -1,29 +1,46 @@
-# Hạt Mộc — bản thử cửa hàng hạt
+# Hạt Mộc
 
-Mở trên điện thoại để thử chọn loại hạt, trọng lượng, số túi, mua ngay hoặc thêm nhiều loại vào giỏ. Trong mục **Quản lý thử**, chủ có thể đăng ảnh, mô tả, giá và số túi cho từng trọng lượng, ẩn sản phẩm và xác nhận đơn mẫu.
+Website bán hạt cho một chủ cửa hàng. Khách chọn sản phẩm, quy cách và số túi, theo dõi giá và số lượng còn lại, mua ngay hoặc đặt nhiều loại qua giỏ hàng. Chủ quản lý sản phẩm, ảnh, giá, tồn theo trọng lượng và các đơn COD.
 
-## Chạy thử
+## Bắt đầu với một sản phẩm thật
 
-Từ gốc repo, chạy `python3 -m http.server 8000 --directory frontend`, rồi mở `http://localhost:8000`. Frontend gồm HTML, CSS và JavaScript dạng module, chạy trực tiếp mà không cần cài gói. Để đóng gói bản tĩnh, chạy `node build.mjs`.
+1. Chủ mở **Chủ cửa hàng**, chọn **Thêm sản phẩm**, hoặc điền từ mẫu mắc ca khi danh mục đang trống.
+2. Nhập tên, loại hạt, mô tả, ảnh và từng quy cách (trọng lượng, giá bằng đồng Việt Nam, số túi). Đặt **Đang bán** rồi lưu.
+3. Mở cửa hàng ở trình duyệt thứ hai. Chọn túi, nhập số lượng, thêm vào giỏ, nhập tên, số điện thoại, địa chỉ rồi đặt hàng.
+4. Chủ mở **Đơn hàng**, gọi xác nhận phí giao, xác nhận đơn, sau khi giao bấm **Hoàn tất**. Hủy đơn mới sẽ hoàn lại số túi. Màn hình quản trị đang mở tự cập nhật sau 30 giây.
 
-## Tự kiểm tra
+Phí giao được chủ báo qua điện thoại trước khi giao. Tiền hiển thị là tiền hàng. Giá và đơn thử trên trình duyệt của phiên bản cũ không tự chuyển thành hàng thật hoặc đơn thật.
 
-1. Mở Mắc ca nguyên vỏ. Chọn túi 500 g, thêm 2 túi vào giỏ. Với dữ liệu ban đầu, tiền hàng là 300.000 đồng.
-2. Thêm một túi 250 g của cùng sản phẩm. Giỏ hiển thị hai dòng và tiền hàng là 380.000 đồng.
-3. Bấm **Đặt đơn thử**, ghi lại mã đơn và mở **Xem đơn phía chủ**. Khi trở lại sản phẩm, số túi còn lại lần lượt là 6 và 17.
-4. Trong **Quản lý thử**, thêm sản phẩm, ảnh và hai quy cách. Mở lại cửa hàng để xem. Đặt tồn một quy cách về 0 rồi kiểm tra chỉ quy cách đó ngừng bán.
+## Chạy trên máy phát triển
 
-## Phạm vi bản thử
+Cần Node.js 24. Từ thư mục gốc:
 
-Tên, bao bì và giá là minh họa. Danh mục, giỏ và đơn được lưu trong localStorage của trình duyệt đang dùng. Xóa dữ liệu trang sẽ đưa bản thử về trạng thái ban đầu. Trang quản lý mở để người thử đóng cả hai vai. Chỉ dùng tên người nhận giả khi thử.
+```sh
+node build.mjs
+node --test backend/shop.test.mjs
+node backend/dev.mjs
+```
 
-Mốc bán thật cần API và cơ sở dữ liệu dùng chung, đăng nhập dành cho một chủ, nơi lưu ảnh và quy tắc giao hàng. Việc đặt đơn và trừ tồn phải nằm trong cùng giao dịch, có kiểm tra lại giá và bảo vệ khi gửi lại yêu cầu.
+Mở `http://127.0.0.1:8000` để thử vai khách. Từ một terminal khác chạy `node backend/dev.mjs --owner` rồi mở `http://127.0.0.1:8001/#owner` để thử vai chủ. Hai cổng dùng chung SQLite và thư mục ảnh trong `.shop-data/`. Máy chủ thử chỉ lắng nghe loopback; không chuyển tiếp cổng quản trị. Chạy lại build và khởi động lại máy chủ sau khi sửa mã nguồn.
 
-## Bản đồ mã nguồn
+## Chạy trên Sites
 
-- `frontend/features/catalog.js` chứa dữ liệu mẫu, định dạng giá và hình gói hạt minh họa.
-- `frontend/features/state.js` kiểm tra giỏ theo cặp sản phẩm + trọng lượng, lưu đơn và trừ tồn thử.
-- `frontend/features/owner.js` chứa form quản lý sản phẩm, xử lý ảnh và giao diện danh sách đơn.
-- `frontend/app.js` điều phối danh mục, giỏ, đặt đơn và màn hình quản lý.
-- `frontend/style.css` điều khiển giao diện và bố cục điện thoại.
+Worker phục vụ frontend và API cùng nguồn. Hosting dùng D1 (`DB`) cho dữ liệu, R2 (`BUCKET`) cho ảnh và biến môi trường riêng `SHOP_OWNER_EMAIL` để đối chiếu với email do dịch vụ đăng nhập của Sites xác thực. Dùng `node build.mjs` để tạo `dist/server/index.js`, giữ cả thư mục `drizzle/` khi đóng gói migration. Các route sửa sản phẩm, tải ảnh và đọc đơn kiểm tra quyền phía server. Giữ Worker sau cổng đăng nhập Sites; không đưa bản Worker dùng các header danh tính này lên một endpoint cho phép khách tự cấp các header đó.
+
+Mã nguồn và quyền xem website là hai thiết lập độc lập. Link Sites hiện dùng quyền riêng tư để chủ duyệt trước khi mở bán. Để bàn giao cho chủ khác, cập nhật quyền vào Site cho người đó và đổi `SHOP_OWNER_EMAIL` ở cấu hình môi trường. Chỉ định một email. Để khách bên ngoài mua, mở quyền xem của Site sau khi kiểm tra hàng thật và quy trình giao. Các API của chủ vẫn yêu cầu đúng tài khoản.
+
+## Chỗ sửa thường dùng
+
+| Mục đích | Vị trí |
+| --- | --- |
+| Định dạng giá, ảnh và mẫu điền nhanh | `frontend/features/catalog.js` |
+| Trang cửa hàng, chọn túi, giỏ và biểu mẫu nhận hàng | `frontend/app.js` |
+| Biểu mẫu quản lý, xử lý ảnh và xem đơn | `frontend/features/owner.js` |
+| Giỏ riêng của khách và gọi API | `frontend/features/state.js` |
+| Đọc danh mục và lưu giá, tồn từng quy cách | `backend/catalog.mjs` |
+| Lập đơn, tính tiền, ghi nhận giá đã mua và hoàn tồn | `backend/orders.mjs` |
+| Phân quyền, tuyến API và lưu ảnh | `backend/worker.mjs` |
+| Bảng, ràng buộc và kiểm tra tồn khi đặt hàng | `drizzle/0000_shop.sql` |
+
+Đơn và số túi được ghi trong cùng giao dịch. Khi giá hoặc tồn thay đổi, khách phải kiểm tra lại giỏ. Bấm gửi lại cùng yêu cầu sẽ trả về cùng đơn. Mỗi lần bán làm tăng phiên bản của sản phẩm để một màn hình sửa cũ không thể ghi đè tồn mới.
 

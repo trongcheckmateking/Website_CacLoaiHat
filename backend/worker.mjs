@@ -1,0 +1,54 @@
+import {catalog, saveProduct} from './catalog.mjs';
+import {placeOrder, listOrders, updateStatus} from './orders.mjs';
+import {jsonBody, requireValue, ShopError} from './validation.mjs';
+import {assets} from './assets.mjs';
+
+const json = (data,status=200) => Response.json(data,{status,headers:{'Cache-Control':'no-store','X-Content-Type-Options':'nosniff'}});
+function owner(request,env) {
+  const email = request.headers.get('oai-authenticated-user-email');
+  return Boolean(request.headers.get('oai-authenticated-user-id') && email && env.SHOP_OWNER_EMAIL &&
+    email.toLowerCase()===env.SHOP_OWNER_EMAIL.trim().toLowerCase());
+}
+async function serve(request,env) {
+  const url=new URL(request.url), path=url.pathname, method=request.method;
+  if (['POST','PUT','PATCH'].includes(method)) {
+    const origin=request.headers.get('origin');
+    requireValue(!origin || origin===url.origin,'Nguồn gửi không hợp lệ.',403);
+  }
+  const isOwner=owner(request,env);
+  if (path.startsWith('/api/owner/')) requireValue(isOwner,'Chỉ chủ cửa hàng được thao tác.',403);
+  if (path==='/api/shop' && method==='GET') return json({products:await catalog(env.DB,isOwner),isOwner});
+  if (path==='/api/owner/orders' && method==='GET') return json(await listOrders(env.DB));
+  if (path==='/api/orders' && method==='POST') return json(await placeOrder(env.DB,await jsonBody(request)),201);
+  const product=path.match(/^\/api\/owner\/products\/([a-f0-9-]+)$/);
+  if(product && method==='PUT'){await saveProduct(env.DB,product[1],await jsonBody(request));return json({saved:true});}
+  const order=path.match(/^\/api\/owner\/orders\/([a-f0-9-]+)$/);
+  if(order && method==='PATCH'){await updateStatus(env.DB,order[1],(await jsonBody(request)).status);return json({saved:true});}
+  if(path==='/api/owner/images' && method==='POST'){
+    requireValue(request.headers.get('content-type')==='image/jpeg','Chọn ảnh JPEG.',415);
+    const bytes=new Uint8Array(await request.arrayBuffer());
+    requireValue(bytes.length>3 && bytes.length<=600000 && bytes[0]===255 && bytes[1]===216 && bytes[2]===255,'Ảnh JPEG không hợp lệ hoặc quá lớn.');
+    const key=crypto.randomUUID()+'.jpg';
+    await env.BUCKET.put(key,bytes);
+    return json({image:'/images/'+key},201);
+  }
+  const image=path.match(/^\/images\/([a-f0-9-]{36}\.jpg)$/);
+  if(image && method==='GET'){
+    const object=await env.BUCKET.get(image[1]); if(object)return new Response(object.body,{headers:{'Content-Type':'image/jpeg','Cache-Control':'public,max-age=86400','X-Content-Type-Options':'nosniff'}});
+  }
+  const asset=assets[path==='/'?'/index.html':path];
+  if(method==='GET' && Array.isArray(asset)) return new Response(asset[1],{headers:{'Content-Type':asset[0]+'; charset=utf-8','Cache-Control':'no-cache','X-Content-Type-Options':'nosniff'}});
+  throw new ShopError(404,'Không tìm thấy.');
+}
+export default {async fetch(request,env) {
+  try { return await serve(request,env); }
+  catch(error) {
+    if (error instanceof ShopError) return json({message:error.message},error.status);
+    const detail = [error.message,error.cause?.message].join(' ');
+    if (/cart_changed/.test(detail)) return json({message:'Giá hoặc số túi còn lại đã đổi. Kiểm tra giỏ rồi đặt lại.'},409);
+    if (/CHECK constraint failed|UNIQUE constraint failed/.test(detail)) return json({message:'Dữ liệu đã thay đổi. Tải lại trước khi tiếp tục.'},409);
+    console.error('shop_request_failed',request.method,new URL(request.url).pathname);
+    return json({message:'Cửa hàng tạm thời chưa xử lý được. Vui lòng thử lại.'},503);
+  }
+}};
+

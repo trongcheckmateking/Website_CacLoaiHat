@@ -10,7 +10,7 @@ export const samples = [
 export const money = n => new Intl.NumberFormat('vi-VN').format(n) + ' ₫';
 export const esc = value => String(value).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 export function art(p) {
-  if (p.image && /^data:image\/(jpeg|png|webp);base64,[a-zA-Z0-9+/=]+$/.test(p.image)) return '<img class="productPhoto" alt="" src="'+p.image+'">';
+  if (/^\/images\/[a-f0-9-]{36}\.jpg$/.test(p.image)) return '<img class="productPhoto" alt="" src="'+p.image+'">';
   const colors = p.theme || samples[0].theme;
   return '<div class="photo" style="--pack:'+colors[0]+';--field:'+colors[1]+'" aria-hidden="true"><div class="halo"></div><div class="packet"><div class="seal"></div><div class="label"><small>HẠT MỘC</small><strong>'+esc(p.name)+'</strong><i class="kernel"></i></div></div><div class="scatter"><i></i><i></i><i></i></div></div>';
 }
