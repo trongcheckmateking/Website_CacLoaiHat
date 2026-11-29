@@ -1,4 +1,5 @@
 import {api,send,read} from './state.js';
+import {translate,locale} from './preferences.js';
 import {esc,money} from './catalog.js';
 
 const chatHistory=[];
@@ -15,12 +16,12 @@ const note='<p class="muted">Dùng cụm mật khẩu từ 15 ký tự, tối đ
 
 function accountView(){
   const state=read();
-  if(!state.username) return title('Đăng nhập Hạt Mộc')+
-    form('login',userField()+pass('password','Mật khẩu',true),'Đăng nhập')+
-    '<div class="accountTools">'+button('register','Đăng ký tài khoản')+button('recover','Quên mật khẩu')+'</div>';
-  return title('Tài khoản của bạn')+`<p><strong>${esc(state.username)}</strong> · ${state.isOwner?'Chủ cửa hàng':'Khách mua'}</p>`+
-    '<div class="accountTools">'+button('history','Đơn của tôi')+button('password','Đổi mật khẩu')+
-    (state.isOwner?'':button('claim','Nhận bàn giao'))+button('logout','Đăng xuất')+'</div>';
+  if(!state.username)return title('Đăng nhập hoặc đăng ký')+
+    '<div class="portalChoices">'+button('customer-login','Khách mua hàng')+button('owner-login','Chủ cửa hàng')+'</div>';
+  return title('Tài khoản của bạn')+(state.username?`<p><strong translate="no">${esc(state.username)}</strong></p>`:'')+
+    '<div class="accountTools">'+(state.isOwner?button('manage','Quản lý cửa hàng'):'')+
+    (state.username?button('history','Đơn của tôi')+button('password','Đổi mật khẩu')+
+    (state.isOwner?'':button('claim','Nhận bàn giao'))+button('logout','Đăng xuất'):button('customer-login','Đăng nhập tài khoản Hạt Mộc'))+'</div>';
 }
 
 function settingsView(state){
@@ -35,19 +36,34 @@ function settingsView(state){
 
 function chatView(provider){
   if(!provider)return title('Hỏi về sản phẩm')+'<p>Cửa hàng chưa bật trợ lý AI.</p>';
-  const transcript=chatHistory.map(m=>`<div class="chatLine ${m.role}"><b>${m.role==='user'?'Bạn':'Hạt Mộc AI'}</b><p>${esc(m.content)}</p></div>`).join('');
+  const transcript=chatHistory.map(m=>`<div class="chatLine ${m.role}"><b>${m.role==='user'?'Bạn':'Hạt Mộc AI'}</b><p translate="no">${esc(m.content)}</p></div>`).join('');
   return title('Hỏi về sản phẩm')+`<p class="muted">Tin nhắn gửi tới ${providerLabel(provider)} để tư vấn theo danh mục cửa hàng. Dùng mục Tra đơn cho thông tin đơn hàng.</p>
     <div class="chatLog" role="log" aria-live="polite">${transcript}</div>`+
     form('chat','<label class="field">Câu hỏi<textarea required name="question" maxlength="600" rows="2" placeholder="Túi mắc ca 500 g còn hàng không?"></textarea></label>','Gửi câu hỏi');
 }
 function secretView(heading,intro,value){
-  return title(heading)+`<p>${intro}</p><label class="field">Mã dùng một lần<input readonly value="${esc(value)}" spellcheck="false"></label>`+button('account','Đã lưu mã');
+  return title(heading)+`<p>${intro}</p><label class="field">Mã dùng một lần<input readonly value="${esc(value)}" spellcheck="false"></label>`+button('saved-code','Đã lưu mã');
 }
 
 export async function featureClick(action,context){
   const state=read();
   switch(action){
+    case 'manage': context.close();location.hash='owner';return;
+    case 'customer-login':
+    case 'owner-login': {
+      const owner=action==='owner-login';
+      if(owner && state.isOwner && !state.username){
+        return panel(context,title('Chủ cửa hàng')+button('manage','Quản lý cửa hàng')+button('account','Chọn lại vai trò'));
+      }
+      const portal=owner?'owner':'customer';
+      return panel(context,title(owner?'Đăng nhập chủ cửa hàng':'Đăng nhập khách hàng')+
+        form('login','<input type="hidden" name="portal" value="'+portal+'">'+userField()+pass('password','Mật khẩu',true),'Đăng nhập')+
+        '<div class="accountTools">'+button('register',owner?'Đăng ký để nhận bàn giao':'Đăng ký tài khoản')+button('recover','Quên mật khẩu')+'</div>'+
+        (owner?'<p class="muted">Nếu đã có mã bàn giao, đăng nhập bằng lối khách rồi chọn Nhận bàn giao trong Tài khoản.</p><a target="_top" href="/signin-with-chatgpt?return_to=%2F%3Fview%3Downer">Đăng nhập quản trị ban đầu bằng ChatGPT</a>':'')+
+        button('account','Chọn lại vai trò'));
+    }
     case 'account': return panel(context,accountView());
+    case 'saved-code': await context.refresh();if(context.resumeCheckout())return;return panel(context,accountView());
     case 'register': return panel(context,title('Đăng ký tài khoản')+form('register',userField()+note+pass('password','Mật khẩu mới'),'Tạo tài khoản')+button('account','Đã có tài khoản'));
     case 'recover': return panel(context,title('Khôi phục tài khoản')+form('recover',userField()+field('recovery','Mã khôi phục đã lưu','password')+note+pass('password','Mật khẩu mới'),'Đặt lại mật khẩu'));
     case 'password': return panel(context,title('Đổi mật khẩu')+form('password',pass('currentPassword','Mật khẩu hiện tại',true)+note+pass('password','Mật khẩu mới'),'Lưu mật khẩu'));
@@ -56,7 +72,7 @@ export async function featureClick(action,context){
     case 'settings': return panel(context,settingsView(state));
     case 'chat': return panel(context,chatView(state.chatProvider));
     case 'disable-chat':
-      if(!window.confirm('Ngắt kết nối và xóa khóa AI đã lưu?'))return;
+      if(!window.confirm(translate('Ngắt kết nối và xóa khóa AI đã lưu?')))return;
       await api('/api/owner/chat-settings',send('POST',{disable:true}));
       chatHistory.length=0;
       await context.refresh();return panel(context,settingsView(read()));
@@ -66,8 +82,8 @@ export async function featureClick(action,context){
     case 'history': {
       const orders=await api('/api/account/orders');
       return panel(context,title('Đơn của tôi')+(orders.length?orders.map(o=>
-        `<article class="order"><b>${o.id.slice(0,8).toUpperCase()} · ${esc(o.status)}</b><p>${esc(new Date(o.created).toLocaleString('vi-VN'))}</p>
-        ${o.items.map(i=>`<div>${esc(i.name)} · ${i.grams} g × ${i.qty}</div>`).join('')}
+        `<article class="order"><b>${o.id.slice(0,8).toUpperCase()} · ${esc(o.status)}</b><p>${esc(new Date(o.created).toLocaleString(locale()))}</p>
+        ${o.items.map(i=>`<div><span translate="no">${esc(i.name)}</span> · ${i.grams} g × ${i.qty}</div>`).join('')}
         <p>Tiền hàng ${money(o.total)}${o.shippingFee==null?' · Chưa chốt phí giao':' · Phí giao '+money(o.shippingFee)}</p></article>`).join(''):'<p>Các đơn đặt khi đã đăng nhập sẽ xuất hiện ở đây.</p>'));
     }
   }
@@ -79,7 +95,7 @@ export async function featureSubmit(f,context){
   const submit=f.querySelector('button.btn');
   submit.disabled=true;
   const original=submit.textContent;
-  submit.textContent='Đang xử lý…';
+  submit.textContent=translate('Đang xử lý…');
   const data=Object.fromEntries(new FormData(f));
   const action=f.dataset.featureForm;
   try{
@@ -106,7 +122,13 @@ export async function featureSubmit(f,context){
         panel(context,secretView('Lưu mã khôi phục','Cất mã này ở nơi riêng tư để đặt lại mật khẩu nếu quên. Mã cũ (nếu có) đã hết hiệu lực.',result.recovery));
         await context.refresh();
       }else{
-        await context.refresh();panel(context,accountView());context.msg(action==='claim'?'Đã nhận bàn giao.':'Đã đăng nhập.');
+        await context.refresh();
+        if(!f.isConnected || !context.open())return;
+        if(action==='login' && context.resumeCheckout())return;
+        if((data.portal==='owner' || action==='claim') && read().isOwner){
+          context.close();location.hash='owner';
+        }else panel(context,accountView());
+        context.msg(action==='claim'?'Đã nhận bàn giao.':'Đã đăng nhập.');
       }
     }
   }finally{delete f.dataset.sending;submit.disabled=false;submit.textContent=original;}

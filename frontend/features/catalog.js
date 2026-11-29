@@ -1,3 +1,4 @@
+import {locale} from './preferences.js';
 const make = (id, name, type, description, theme, variants) => ({
   id, name, type, description, theme, image: '', active: true,
   variants: variants.map(([grams, price, stock]) => ({grams, price, stock}))
@@ -7,10 +8,10 @@ export const samples = [
   make('nhan','Nhân mắc ca','Mắc ca','Nhân đã tách vỏ, tiện dùng để ăn nhẹ hoặc làm bánh.',['#a76440','#eee0ce'],[[250,115000,7],[500,220000,0]]),
   make('dieu','Hạt điều rang','Hạt điều','Nhân điều rang, đóng túi theo từng trọng lượng.',['#b29a56','#ece2bc'],[[250,65000,12],[500,120000,6]])
 ];
-export const money = n => new Intl.NumberFormat('vi-VN').format(n) + ' ₫';
+export const money = n => new Intl.NumberFormat(locale()).format(n) + ' ₫';
 export const esc = value => String(value).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 export function art(p) {
   if (/^\/images\/[a-f0-9-]{36}\.jpg$/.test(p.image)) return '<img class="productPhoto" alt="" src="'+p.image+'">';
   const colors = p.theme || samples[0].theme;
-  return '<div class="photo" style="--pack:'+colors[0]+';--field:'+colors[1]+'" aria-hidden="true"><div class="halo"></div><div class="packet"><div class="seal"></div><div class="label"><small>HẠT MỘC</small><strong>'+esc(p.name)+'</strong><i class="kernel"></i></div></div><div class="scatter"><i></i><i></i><i></i></div></div>';
+  return '<div class="photo" style="--pack:'+colors[0]+';--field:'+colors[1]+'" aria-hidden="true"><div class="halo"></div><div class="packet"><div class="seal"></div><div class="label"><small>HẠT MỘC</small><strong translate="no">'+esc(p.name)+'</strong><i class="kernel"></i></div></div><div class="scatter"><i></i><i></i><i></i></div></div>';
 }

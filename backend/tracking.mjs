@@ -13,13 +13,13 @@ async function limitLookups(db, client) {
   if (count.attempts===1) await db.prepare('DELETE FROM lookup_windows WHERE expires<=?').bind(now).run();
 }
 
-export async function lookupOrder(db, data, client) {
+export async function lookupOrder(db, data, client, accountId) {
   await limitLookups(db, client);
   const code = String(data.code ?? '').trim().toLowerCase();
   const phone = String(data.phone ?? '').replace(/[ .()-]/g,'').replace(/^\+84/,'0');
   requireValue(/^[0-9a-f]{8}$/.test(code) && /^0\d{9}$/.test(phone),'Nhập mã 8 ký tự và số điện thoại khi đặt hàng.');
   const {results} = await db.prepare(`SELECT id,created,status,shipping_fee AS shippingFee FROM orders
-    WHERE substr(id,1,8)=? AND phone IN (?,?) LIMIT 2`).bind(code, phone, '+84'+phone.slice(1)).all();
+    WHERE account_id=? AND substr(id,1,8)=? AND phone IN (?,?) LIMIT 2`).bind(accountId, code, phone, '+84'+phone.slice(1)).all();
   if (results.length!==1) throw new ShopError(404,'Chưa tra được đơn. Kiểm tra lại mã và số điện thoại hoặc liên hệ cửa hàng.');
   const {id,created,status,shippingFee} = results[0];
   const lines = await db.prepare('SELECT name,grams,qty,price FROM order_lines WHERE order_id=? ORDER BY product_id,grams').bind(id).all();

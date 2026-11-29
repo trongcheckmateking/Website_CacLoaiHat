@@ -5,7 +5,8 @@ async function fingerprint(data) {
   return Array.from(new Uint8Array(digest), byte => byte.toString(16).padStart(2,'0')).join('');
 }
 
-export async function placeOrder(db, input, accountId=null) {
+export async function placeOrder(db, input, accountId) {
+  requireValue(accountId,'Vui lòng đăng nhập.',401);
   const id = input.id;
   requireValue(uuidPattern.test(id), 'Mã gửi đơn không hợp lệ.');
   const recipient = textField(input.recipient,80,'tên người nhận');
@@ -32,8 +33,8 @@ export async function placeOrder(db, input, accountId=null) {
   }
   try { await db.batch(statements); }
   catch(error) {
-    const existing = await db.prepare('SELECT request_hash FROM orders WHERE id=?').bind(id).first();
-    if (existing?.request_hash === hash) return {id,total};
+    const existing = await db.prepare('SELECT account_id,request_hash FROM orders WHERE id=?').bind(id).first();
+    if (existing?.account_id === accountId && existing.request_hash === hash) return {id,total};
     if (existing) throw new ShopError(409,'Yêu cầu này đã được dùng cho một đơn khác.');
     throw error;
   }

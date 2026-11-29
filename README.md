@@ -4,14 +4,16 @@ Website bán hạt cho một chủ cửa hàng. Khách chọn sản phẩm, quy 
 
 ## Bắt đầu với một sản phẩm thật
 
-1. Chủ mở **Chủ cửa hàng**, chọn **Thêm sản phẩm**, hoặc điền từ mẫu mắc ca khi danh mục đang trống.
+1. Chủ mở **Đăng nhập → Chủ cửa hàng**, vào **Quản lý cửa hàng**, chọn **Thêm sản phẩm**, hoặc điền từ mẫu mắc ca khi danh mục đang trống.
 2. Nhập tên, loại hạt, mô tả, ảnh và từng quy cách (trọng lượng, giá bằng đồng Việt Nam, số túi). Đặt **Đang bán** rồi lưu.
-3. Mở cửa hàng ở trình duyệt thứ hai. Chọn túi, nhập số lượng, thêm vào giỏ, nhập tên, số điện thoại, địa chỉ rồi đặt hàng.
+3. Mở cửa hàng ở trình duyệt thứ hai. Chọn túi, nhập số lượng, thêm vào giỏ, đăng nhập tài khoản khách, nhập tên, số điện thoại, địa chỉ rồi đặt hàng.
 4. Chủ mở **Đơn hàng**, gọi thống nhất phí giao, bấm **Xác nhận**, nhập phí (0 đồng nếu miễn phí). Khi giao cho đơn vị vận chuyển chọn **Giao cho vận chuyển**, sau khi giao xong chọn **Hoàn tất**. Hủy đơn mới sẽ hoàn lại số túi. Màn hình quản trị đang mở tự cập nhật sau 30 giây.
 
-5. Khách mở **Tra đơn**, nhập mã 8 ký tự và số điện thoại lúc mua để xem tình trạng, từng túi, tiền hàng, phí giao và tổng COD. Đơn cũ chưa ghi phí hiển thị “Chưa ghi nhận”.
+5. Sau khi đăng nhập đúng tài khoản đã đặt, khách mở **Tra đơn**, nhập mã 8 ký tự và số điện thoại lúc mua để xem tình trạng, từng túi, tiền hàng, phí giao và tổng COD. Đơn cũ chưa ghi phí hiển thị “Chưa ghi nhận”.
 
 Khách có thể gõ tên có hoặc không dấu, chọn trọng lượng, lọc còn hàng và sắp xếp theo giá. Giá trên thẻ tương ứng với túi được mở khi bấm chọn. Phí giao được chủ báo qua điện thoại trước khi giao. Giá và đơn thử trên trình duyệt của phiên bản cũ không tự chuyển thành hàng thật hoặc đơn thật.
+
+Trang **Tổng quan** giới thiệu tối đa ba sản phẩm và thông tin giao hàng. **Sản phẩm** mở danh mục đầy đủ. Trên điện thoại, nút menu bên trái mở thanh điều hướng. **Cài đặt** lưu tiếng Việt hoặc tiếng Anh và giao diện sáng hoặc tối trên trình duyệt. Nội dung sản phẩm hiển thị như chủ đã nhập.
 
 ## Chạy trên máy phát triển
 
@@ -36,6 +38,7 @@ Mã nguồn và quyền xem website là hai thiết lập độc lập. Link Sit
 | --- | --- |
 | Định dạng giá, ảnh và mẫu điền nhanh | `frontend/features/catalog.js` |
 | Trang cửa hàng, chọn túi, giỏ và biểu mẫu nhận hàng | `frontend/app.js` |
+| Trang tổng quan, điều hướng, ngôn ngữ và giao diện | `frontend/features/storefront.js`, `navigation.js`, `preferences.js`, `english.js` |
 | Tìm hạt, so sánh giá cùng trọng lượng | `frontend/features/discovery.js` |
 | Tra đơn và hiển thị phí giao | `backend/tracking.mjs`, `frontend/features/tracking.js` |
 | Biểu mẫu quản lý, xử lý ảnh và xem đơn | `frontend/features/owner.js` |
@@ -51,8 +54,8 @@ Mã nguồn và quyền xem website là hai thiết lập độc lập. Link Sit
 
 ## Tài khoản và bàn giao
 
-- **Đăng nhập → Đăng ký tài khoản** sử dụng tên đăng nhập và mật khẩu. Lưu mã khôi phục hiển thị một lần. Quên mật khẩu dùng tên đăng nhập và mã này. Khôi phục hoặc đổi mật khẩu sẽ thu hồi phiên cũ và cấp mã khôi phục mới.
-- Khách đã đăng nhập xem các đơn đặt trong phiên tài khoản tại **Tài khoản → Đơn của tôi**. Khách vãng lai có thể dùng giỏ và tra đơn như trước.
+- **Đăng nhập → Khách mua hàng → Đăng ký tài khoản** sử dụng tên đăng nhập và mật khẩu. Lưu mã khôi phục hiển thị một lần. Quên mật khẩu dùng tên đăng nhập và mã này. Khôi phục hoặc đổi mật khẩu sẽ thu hồi phiên cũ và cấp mã khôi phục mới.
+- Khách đã đăng nhập xem các đơn đặt trong phiên tài khoản tại **Tài khoản → Đơn của tôi**. Khách vãng lai có thể chọn túi và chỉnh giỏ. Đặt hàng và tra đơn yêu cầu một phiên tài khoản. API tra đơn đối chiếu tài khoản, mã đơn và số điện thoại. Đơn cũ được đặt khi chưa đăng nhập vẫn nằm trong màn hình của chủ, khách cần liên hệ cửa hàng để tra.
 - Chủ ban đầu dùng danh tính Sites khi chưa có tài khoản Hạt Mộc nào giữ quyền chủ. Tài khoản Hạt Mộc vừa đăng ký luôn là khách. Để bàn giao, người nhận đăng ký trước. Chủ vào **Chủ cửa hàng → Bàn giao**, nhập tên đăng nhập của họ và gửi mã riêng. Mã hết hạn sau 30 phút; cấp mã mới sẽ thay mã đang chờ. Người nhận đăng nhập, vào **Tài khoản → Nhận bàn giao**, nhập mã. Việc nhận thành công chuyển quyền quản trị và gỡ khóa AI của chủ cũ.
 - Khi thử hai vai trên localhost, sử dụng hai hồ sơ trình duyệt. Tài khoản shop đăng nhập qua cookie Secure/HttpOnly/SameSite; hai cổng trên cùng hostname có thể dùng chung cookie. Địa chỉ loopback dùng được để thử, triển khai thật cần HTTPS.
 - Mật khẩu dùng bcryptjs 3.0.3 (cost 10, giới hạn 72 byte UTF-8), mã phiên và mã khôi phục lưu dạng băm. Phiên hết hạn sau 7 ngày. Có giới hạn tần suất cho đăng ký, đăng nhập, khôi phục và nhận mã. Thư viện bcryptjs và giấy phép đi kèm tại `backend/vendor/bcryptjs/`, từ https://github.com/dcodeIO/bcrypt.js/tree/v3.0.3.

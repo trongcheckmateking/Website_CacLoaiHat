@@ -46,10 +46,11 @@ async function serve(request,env) {
     return json(await listOrders(env.DB,actor.account.id));
   }
   if (path==='/api/owner/orders' && method==='GET') return json(await listOrders(env.DB));
-  if (path==='/api/orders' && method==='POST') return json(await placeOrder(env.DB,await jsonBody(request),actor.account?.id??null),201);
-  if (path==='/api/orders/lookup' && method==='POST') {
-    const client=request.headers.get('cf-connecting-ip') || request.headers.get('oai-authenticated-user-id') || 'shared';
-    return json(await lookupOrder(env.DB,await jsonBody(request),client));
+  if (method==='POST' && (path==='/api/orders' || path==='/api/orders/lookup')) {
+    requireValue(actor.account,'Vui lòng đăng nhập.',401);
+    const data=await jsonBody(request);
+    if(path==='/api/orders')return json(await placeOrder(env.DB,data,actor.account.id),201);
+    return json(await lookupOrder(env.DB,data,clientOf(request),actor.account.id));
   }
   const product=path.match(/^\/api\/owner\/products\/([a-f0-9-]+)$/);
   if(product && method==='PUT'){await saveProduct(env.DB,product[1],await jsonBody(request));return json({saved:true});}

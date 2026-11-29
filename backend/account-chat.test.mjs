@@ -18,6 +18,9 @@ test('registration, guest boundaries, invitation, recovery, session invalidation
   const buyer=cookie(registration), {recovery}=await registration.json();
   assert.equal((await call('/api/owner/orders',undefined,buyer)).status,403);
   assert.equal((await call('/api/account/login',{username:'buyer',password:'wrong'})).status,401);
+  const deniedOwner=await call('/api/account/login',{username:'buyer',password:pw,portal:'owner'});
+  assert.equal(deniedOwner.status,403);
+  assert.equal(deniedOwner.headers.get('set-cookie'),null);
   const previous=cookie(await call('/api/account/login',{username:'buyer',password:pw}));
   const recipientReg=await call('/api/account/register',{username:'shopowner',password:pw});
   const recipient=cookie(recipientReg);
@@ -29,6 +32,7 @@ test('registration, guest boundaries, invitation, recovery, session invalidation
   assert.equal((await call('/api/owner/orders',undefined,platform)).status,403);
   assert.equal((await call('/api/owner/orders',undefined,secondOwnerSession)).status,403);
   assert.equal((await call('/api/owner/orders',undefined,recipient)).status,200);
+  assert.equal((await call('/api/account/login',{username:'shopowner',password:pw,portal:'owner'})).status,200);
   const cross=await call('/api/owner/chat-settings',{disable:true},{...recipient,Origin:'https://other.example'});
   assert.equal(cross.status,403);
 

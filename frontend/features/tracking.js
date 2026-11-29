@@ -1,3 +1,4 @@
+import {locale} from './preferences.js';
 import {esc,money} from './catalog.js';
 export const orderCode = id => id.slice(0,8).toUpperCase();
 
@@ -16,10 +17,10 @@ export function amounts(subtotal, fee, status) {
     <div><span>Phí giao</span><span>${feeText}</span></div>${total}</div>`;
 }
 export function orderReceipt(order) {
-  const date=new Date(order.created).toLocaleString('vi-VN');
+  const date=new Date(order.created).toLocaleString(locale());
   return `<h2 id="dialogTitle">Đơn ${esc(order.code)}</h2>
     <p class="orderState">${esc(order.status)}</p><p class="muted">Đặt lúc ${esc(date)}</p>
-    ${order.items.map(l=>`<div class="rule"><b>${esc(l.name)}</b><div class="row"><span>${l.grams} g × ${l.qty} túi</span><span>${money(l.qty*l.price)}</span></div></div>`).join('')}
+    ${order.items.map(l=>`<div class="rule"><b translate="no">${esc(l.name)}</b><div class="row"><span>${l.grams} g × ${l.qty} túi</span><span>${money(l.qty*l.price)}</span></div></div>`).join('')}
     ${amounts(order.subtotal,order.shippingFee,order.status)}
     <button class="secondary" id="anotherLookup">Tra đơn khác</button>`;
 }

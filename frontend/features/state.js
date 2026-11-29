@@ -39,7 +39,7 @@ export async function checkout(form){
   const items=state.cart.map(({id,grams,qty,price})=>({id,grams,qty,price}));
   const payload={...Object.fromEntries(new FormData(form)),items};
   // Keep the same ID for a retry with identical details without storing the recipient locally.
-  const digest=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(JSON.stringify(payload)));
+  const digest=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(JSON.stringify([state.username,payload])));
   const key=Array.from(new Uint8Array(digest)).join(',');
   const previous=JSON.parse(sessionStorage.getItem(requestKey)||'null');
   const id=previous?.key===key?previous.id:crypto.randomUUID();

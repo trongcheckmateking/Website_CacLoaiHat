@@ -1,3 +1,4 @@
+import {translate} from './preferences.js';
 import {art, esc, money} from './catalog.js';
 
 export const defaultSearch = () => ({query:'', type:'', grams:'', inStock:false, sort:'name'});
@@ -43,12 +44,12 @@ export function searchControls(products, filters) {
   </div>`;
 }
 
-export function resultsMarkup(products, filters) {
+export function resultsMarkup(products, filters, showCount=true) {
   const hits=findBags(products,filters);
   if (!hits.length) return '<p>Chưa có sản phẩm phù hợp.</p><button class="secondary" id="clearSearch">Xóa bộ lọc</button>';
-  return `<p class="resultCount">${hits.length} sản phẩm</p><div class="grid">${hits.map(({product:p,offer,available})=>
-    `<article class="card"><button class="artBtn" aria-label="Xem ${esc(p.name)}" data-product="${p.id}" data-grams="${offer.grams}">${art(p)}</button>
-      <h3>${esc(p.name)}</h3><p>${esc(p.description)}</p>
+  return `${showCount?`<p class="resultCount">${hits.length} sản phẩm</p>`:''}<div class="grid">${hits.map(({product:p,offer,available})=>
+    `<article class="card"><button class="artBtn" aria-label="${translate('Xem')} ${esc(p.name)}" data-product="${p.id}" data-grams="${offer.grams}">${art(p)}</button>
+      <h3 translate="no">${esc(p.name)}</h3><p translate="no">${esc(p.description)}</p>
       <div class="row"><span class="price">${money(offer.price)} · ${offer.grams} g</span>
       <button class="secondary" data-product="${p.id}" data-grams="${offer.grams}">${available?'Chọn túi':'Xem · hết hàng'}</button></div>
     </article>`).join('')}</div>`;

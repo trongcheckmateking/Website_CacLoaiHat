@@ -69,6 +69,10 @@ export async function accountAction(db,req,actor,action,data){
     const ok=typeof pw==='string' && new TextEncoder().encode(pw).length<=72 &&
       await bcrypt.compare(pw,existing?.password_hash??dummyHash);
     requireValue(existing && ok,'Tên đăng nhập hoặc mật khẩu không đúng.',401);
+    if(action==='login' && data.portal==='owner'){
+      const assignment=await db.prepare('SELECT account_id FROM shop_ownership WHERE slot=1').first();
+      requireValue(assignment?.account_id===id,'Tài khoản này chưa được bàn giao quyền chủ cửa hàng.',403);
+    }
   }
   if(action!=='login'){
     checkPassword(data.password);
