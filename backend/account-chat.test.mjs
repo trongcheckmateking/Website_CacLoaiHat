@@ -61,11 +61,20 @@ test('registration, guest boundaries, invitation, recovery, session invalidation
   assert.equal((await call('/api/account/orders',undefined,cookie(changed))).status,401);
 
   const messages=[{role:'user',content:'Mắc ca 500 g còn mấy túi?'}];
-  assert.equal((await call('/api/chat',{messages})).status,503);
+  const ask=async(content,options={},headers={})=>(await call('/api/chat',{messages:[{role:'user',content}],...options},headers)).json();
+  const guestGuide=await ask(messages[0].content,{provider:null});
+  assert.equal(guestGuide.mode,'guide');
+  assert.match(guestGuide.answer,/500 g · 150.000 ₫ · còn 1 túi/);
+  assert.doesNotMatch(guestGuide.answer,/Hidden product|Private Buyer/);
+  assert.match((await ask('Đặt hàng thế nào?',{},buyer)).answer,/đăng nhập/);
+  assert.match((await ask('How much is delivery?',{language:'en'})).answer,/cash on delivery/);
+
   assert.equal((await call('/api/owner/chat-settings',{provider:'groq',key:'dummy'})).status,403);
   const upstream=[];
   t.mock.method(globalThis,'fetch',async (url,options)=>{
-    upstream.push({url,payload:JSON.parse(options.body),auth:options.headers.Authorization});
+    const payload=JSON.parse(options.body);
+    upstream.push({url,payload,auth:options.headers.Authorization});
+    if(payload.messages.at(-1).content==='Phí giao khi AI tạm lỗi?')return new Response('',{status:503});
     if(options.headers.Authorization==='Bearer rejected')return new Response('',{status:401});
     return Response.json({choices:[{message:{content:'Còn 1 túi.'}}]});
   });
@@ -80,9 +89,20 @@ test('registration, guest boundaries, invitation, recovery, session invalidation
     assert.equal(new URL(last.url).hostname,provider==='groq'?'api.groq.com':'generativelanguage.googleapis.com');
     assert.match(last.payload.messages[0].content,/150000,1/);
     assert.doesNotMatch(last.payload.messages[0].content,/Hidden product|Private Buyer|0900000000/);
+    assert.match(last.payload.messages[0].content,/Khách mua hàng/);
+    if(provider==='groq'){
+      const sent=upstream.length;
+      assert.equal((await ask('Đặt hàng thế nào?',{provider:null})).mode,'guide');
+      assert.equal(upstream.length,sent);
+      assert.equal((await ask('Phí giao khi AI tạm lỗi?',{provider})).mode,'guide');
+    }
     assert.equal((await call('/api/owner/chat-settings',{provider,key:'rejected'},recipient)).status,502);
     assert.equal((await call('/api/chat',{messages:[{role:'system',content:'bad'}]})).status,400);
   }
+  db.prepare('UPDATE products SET active=0').run();
+  assert.equal((await ask('How do I order?',{language:'en',provider:'gemini'})).mode,'ai');
+  assert.match(upstream.at(-1).payload.messages[0].content,/Trả lời bằng tiếng Anh/);
+  assert.match(upstream.at(-1).payload.messages[0].content,/\[\]$/);
   assert.equal((await call('/api/owner/chat-settings',{disable:true},recipient)).status,200);
-  assert.equal((await call('/api/chat',{messages})).status,503);
+  assert.match((await ask(messages[0].content)).answer,/chưa tìm thấy/);
 });

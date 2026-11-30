@@ -18,7 +18,6 @@
       </div>
       <div class="navActions">
         <button id="trackBtn" hidden><svg class="icon" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round"><path d="M4 5h11M4 10h6M4 15h4"/><circle cx="15" cy="14" r="4"/><path d="m18 17 4 4"/></svg><span>Tra đơn</span></button>
-        <button id="chatLink" data-feature="chat" hidden><svg class="icon" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round"><path d="M21 11a8 8 0 0 1-8 8H8l-5 3 1.3-6A8 8 0 1 1 21 11Z"/></svg><span>Hỏi AI</span></button>
         <button id="preferencesBtn" class="compact" aria-label="Cài đặt" title="Cài đặt"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h9m4 0h5M3 12h3m4 0h11M3 18h11m4 0h3"/><circle cx="14" cy="6" r="2"/><circle cx="8" cy="12" r="2"/><circle cx="16" cy="18" r="2"/></svg><span>Cài đặt</span></button>
         <button id="cartBtn" class="compact" aria-label="Giỏ hàng" title="Giỏ hàng"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round"><path d="M2.5 4h2l2.1 10.3a2 2 0 0 0 2 1.6h8.8a2 2 0 0 0 1.9-1.4l1.8-7.5H5.2"/><circle cx="9" cy="20" r="1"/><circle cx="18" cy="20" r="1"/></svg><span>Giỏ hàng</span><b id="count" hidden>0</b></button>
         <button id="accountLink" data-feature="account"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="3.7"/><path d="M4.5 21v-1.8a7.5 7.5 0 0 1 15 0V21"/></svg><span>Đăng nhập</span></button>
@@ -30,6 +29,30 @@
 <main id="main" class="wrap"><p class="pad" role="status">Đang tải cửa hàng…</p></main>
 <footer class="wrap"><a class="brand small" href="#shop"><i aria-hidden="true"></i>Hạt Mộc</a><span>Đặt hàng online · Thanh toán khi nhận hàng</span></footer>
 <dialog id="dialog" aria-labelledby="dialogTitle"><div class="dialogTop"><span>Hạt Mộc</span><button aria-label="Đóng" id="close">✕</button></div><div id="panel"></div></dialog>
+<aside class="shopChat" aria-label="Hỗ trợ mua hàng">
+  <button id="chatLauncher" type="button" aria-controls="shopChatPanel" aria-expanded="false" aria-label="Hỏi Hạt Mộc" title="Hỏi Hạt Mộc">
+    <svg class="icon" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round"><path d="M21 11a8 8 0 0 1-8 8H8l-5 3 1.3-6A8 8 0 1 1 21 11Z"/></svg><span>Hỏi Hạt Mộc</span>
+  </button>
+  <section id="shopChatPanel" role="dialog" aria-labelledby="shopChatTitle" hidden>
+    <div class="shopChatHead"><h2 id="shopChatTitle" tabindex="-1">Trợ lý Hạt Mộc</h2>
+      <button type="button" id="closeChat" class="iconButton" aria-label="Thu gọn trò chuyện">✕</button></div>
+    <div class="shopChatScroll">
+      <p id="chatMode"></p>
+      <div class="shopChatPrompts" aria-label="Câu hỏi gợi ý">
+        <button type="button" class="chip">Có những loại hạt nào?</button>
+        <button type="button" class="chip">Đặt hàng thế nào?</button>
+        <button type="button" class="chip">Phí giao tính thế nào?</button>
+      </div>
+      <div id="shopChatLog" role="log" aria-live="polite" aria-label="Cuộc trò chuyện"></div>
+    </div>
+    <form id="shopChatForm">
+      <p id="chatStatus" role="status"></p>
+      <div class="shopChatCompose"><input type="text" name="question" autocomplete="off" required maxlength="600"
+        aria-label="Câu hỏi" placeholder="Hỏi về hạt hoặc cách mua…">
+        <button type="submit" class="btn" aria-label="Gửi câu hỏi">Gửi</button></div>
+    </form>
+  </section>
+</aside>
 <div id="toast" role="status"></div>
 <script type="module" src="./app.js"></script>
 </body></html>

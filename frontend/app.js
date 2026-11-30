@@ -1,3 +1,4 @@
+import {syncChat} from './features/shop-chat.js';
 import {applyPreferences,localize,translate,updatePreference} from './features/preferences.js';
 import {setupNavigation,updateNav,updateCartBadge,preferencesView,closeDrawer} from './features/navigation.js';
 import {overview,fullCatalog,storeDetails} from './features/storefront.js';
@@ -17,7 +18,7 @@ function err(e) { const friendly=e.name==='QuotaExceededError'?'Bộ nhớ trìn
 function draw(){
   const s=read(), route=location.hash||'#shop';
   const active=s.products.filter(p=>p.active);
-  updateNav(s,route);
+  updateNav(s,route);syncChat(s);
   if(route==='#owner'){
     main.innerHTML=s.isOwner?ownerView(s,tab):'<div class="pad"><h1>Quản lý cửa hàng</h1><button class="btn" data-feature="'+(s.username?'account':'owner-login')+'">'+(s.username?'Tài khoản của bạn':'Đăng nhập chủ cửa hàng')+'</button></div>';
   }else if(route==='#catalog')main.innerHTML=fullCatalog(active,filters);

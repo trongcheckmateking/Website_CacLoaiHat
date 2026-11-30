@@ -23,9 +23,6 @@ dialog{border:0;border-radius:20px;background:var(--paper);color:var(--ink);widt
 @media(max-width:520px){.nav{height:auto;display:grid;grid-template-columns:1fr auto;gap:0;padding-block:7px}.nav .bag{grid-area:1/2}.nav nav{grid-column:1/-1;gap:20px;padding-block:4px}.nav nav #shopLink{display:inline}.brand{width:fit-content}}
 
 .accountTools{display:flex;flex-wrap:wrap;gap:8px;margin:16px 0}
-.chatLog{display:grid;gap:10px;max-height:38vh;overflow:auto}
-.chatLine{background:#e8eddc;border-radius:12px;padding:8px 14px}.chatLine.user{background:white}
-.chatLine p{white-space:pre-wrap;overflow-wrap:anywhere;margin:4px 0}
 .nav nav{flex-wrap:wrap}.navLookup[hidden]{display:none}
 @media(max-width:520px){.nav nav{gap:5px 14px}.nav nav button,.nav nav a{min-height:32px;align-content:center}}
 /* Navigation and store overview */
@@ -42,7 +39,7 @@ dialog{border:0;border-radius:20px;background:var(--paper);color:var(--ink);widt
 #navigation a,#navigation button{display:inline-flex;gap:8px;align-items:center;justify-content:center;padding:8px 10px;min-height:42px;background:transparent;text-decoration:none;border:0;border-radius:10px;font-size:.92rem;line-height:1.2;font-weight:550;white-space:nowrap}
 #navigation a:hover,#navigation button:hover,#navigation a[aria-current=page]{background:var(--soft)}
 #navigation a[aria-current=page]{color:var(--green)}
-.navPages .icon,.navActions .compact span,#trackBtn .icon,#chatLink .icon,.menuToggle{display:none}
+.navPages .icon,.navActions .compact span,#trackBtn .icon,.menuToggle{display:none}
 #navigation .compact{width:44px;padding:7px}
 #navigation #accountLink{border:1px solid var(--line);padding-inline:15px;border-radius:24px;margin-left:6px}
 #cartBtn{position:relative}
@@ -68,8 +65,7 @@ dialog{border:0;border-radius:20px;background:var(--paper);color:var(--ink);widt
 .btn,.chip[aria-pressed=true]{color:var(--button-text)}
 input,select,textarea{background:var(--surface);border-color:var(--control);color:var(--ink)}
 input::placeholder,textarea::placeholder{color:var(--muted)}
-.orderState,.notice,.chatLine{background:var(--soft)}
-.chatLine.user{background:var(--surface)}
+.orderState,.notice{background:var(--soft)}
 .error{color:var(--danger)}
 body.drawerOpen{overflow:hidden}
 #drawer{position:fixed;inset:0 auto 0 0;width:min(300px,86vw);height:100dvh;max-height:none;max-width:none;margin:0;padding:16px;border-radius:0 16px 16px 0;background:var(--paper);color:var(--ink);overscroll-behavior:contain}
@@ -208,3 +204,48 @@ dialog { box-shadow: var(--shadow-overlay); }
 .passwordEye .eyeSlash { display: none; }
 .passwordEye[aria-pressed=true] .eyeSlash { display: block; }
 dialog:not([open]) .passwordField input { visibility: hidden; }
+
+.shopChat {
+  --chat-edge: max(16px, env(safe-area-inset-right));
+  position: fixed; z-index: 3; right: var(--chat-edge);
+  bottom: max(16px, env(safe-area-inset-bottom));
+}
+#chatLauncher {
+  display: flex; align-items: center; gap: 9px; min-height: 50px; padding: 0 18px;
+  background: var(--green); color: var(--button-text); border: 1px solid var(--green);
+  border-radius: 28px; box-shadow: var(--shadow-feature); font-weight: 650;
+}
+#shopChatPanel {
+  position: absolute; bottom: calc(100% + 10px); right: 0;
+  width: min(378px, calc(100vw - var(--chat-edge) - 24px));
+  max-height: min(520px, calc(100dvh - 96px - env(safe-area-inset-bottom)));
+  display: flex; flex-direction: column; overflow: hidden;
+  color: var(--ink); background: var(--surface); border: 1px solid var(--line);
+  border-radius: 20px; box-shadow: var(--shadow-overlay);
+}
+.shopChatHead { display: flex; align-items: center; justify-content: space-between; padding: 8px 12px 8px 18px; background: var(--soft); }
+.shopChatHead h2 { font-size: 1.45rem; margin: 0; }
+.shopChatHead button { height: 40px; width: 40px; }
+.shopChatScroll { min-height: 0; padding: 14px 16px; overflow: auto; overscroll-behavior: contain; }
+#chatMode { margin: 0 0 12px; font-size: .9rem; color: var(--muted); }
+.shopChatPrompts { display: flex; flex-wrap: wrap; gap: 6px; }
+.shopChatPrompts button { min-height: 36px; text-align: start; }
+#shopChatLog { display: grid; gap: 8px; }
+.shopMessage { width: fit-content; max-width: 95%; padding: 9px 12px; border-radius: 12px; background: var(--soft); }
+.shopMessage:first-child { margin-top: 14px; }
+.shopMessage strong { font-size: .82rem; }
+.shopMessage p { margin: 2px 0 0; white-space: pre-wrap; overflow-wrap: anywhere; }
+.shopMessage.user { margin-inline-start: auto; border: 1px solid var(--line); background: var(--surface); }
+#shopChatForm { padding: 12px; border-top: 1px solid var(--line); }
+.shopChatCompose { display: flex; gap: 8px; align-items: center; }
+.shopChatCompose input { flex: 1; min-width: 0; min-height: 42px; }
+#chatStatus { margin: 0 0 7px; font-size: .9rem; }
+#chatStatus:empty { display: none; }
+footer.wrap { padding-bottom: max(85px, calc(74px + env(safe-area-inset-bottom))); }
+@media(max-width:580px){
+  #chatLauncher { height: 52px; width: 52px; padding: 0; justify-content: center; }
+  #chatLauncher span { display: none; }
+}
+@media(prefers-reduced-motion:no-preference){
+  #shopChatPanel:not([hidden]) { animation: toast-arrive 150ms var(--ease-settle); }
+}

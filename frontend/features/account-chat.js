@@ -2,7 +2,6 @@ import {api,send,read} from './state.js';
 import {translate,locale} from './preferences.js';
 import {esc,money} from './catalog.js';
 
-const chatHistory=[];
 const providerLabel=provider=>provider==='groq'?'Groq':'Gemini';
 const button=(action,label)=>`<button type="button" class="secondary" data-feature="${action}">${label}</button>`;
 const field=(name,label,type,auto='off',extra='')=>`<label class="field">${label}<input name="${name}" type="${type}" autocomplete="${auto}" required ${extra}></label>`;
@@ -52,13 +51,6 @@ function settingsView(state){
     (active?button('disable-chat','Ngắt kết nối AI'):'');
 }
 
-function chatView(provider){
-  if(!provider)return title('Hỏi về sản phẩm')+'<p>Cửa hàng chưa bật trợ lý AI.</p>';
-  const transcript=chatHistory.map(m=>`<div class="chatLine ${m.role}"><b>${m.role==='user'?'Bạn':'Hạt Mộc AI'}</b><p translate="no">${esc(m.content)}</p></div>`).join('');
-  return title('Hỏi về sản phẩm')+`<p class="muted">Tin nhắn gửi tới ${providerLabel(provider)} để tư vấn theo danh mục cửa hàng. Dùng mục Tra đơn cho thông tin đơn hàng.</p>
-    <div class="chatLog" role="log" aria-live="polite">${transcript}</div>`+
-    form('chat','<label class="field">Câu hỏi<textarea required name="question" maxlength="600" rows="2" placeholder="Túi mắc ca 500 g còn hàng không?"></textarea></label>','Gửi câu hỏi');
-}
 function secretView(heading,intro,value){
   return title(heading)+`<p>${intro}</p><label class="field">Mã dùng một lần<input readonly value="${esc(value)}" spellcheck="false"></label>`+button('saved-code','Đã lưu mã');
 }
@@ -88,14 +80,12 @@ export async function featureClick(action,context){
     case 'claim': return panel(context,title('Nhận bàn giao')+form('claim',field('invitation','Mã bàn giao chủ cũ gửi riêng','password')+'<p>Sau khi nhận, tài khoản này quản lý sản phẩm và đơn hàng. Bạn có thể cấu hình khóa AI của riêng mình.</p>','Nhận quyền chủ cửa hàng'));
     case 'invite': return panel(context,title('Bàn giao cửa hàng')+form('invite','<p>Người nhận đăng ký một tài khoản Hạt Mộc trước. Nhập đúng tên tài khoản của họ. Khi họ nhận mã, quyền quản trị và kết nối AI hiện tại của chủ cũ sẽ kết thúc.</p>'+userField()+(state.username?pass('password','Mật khẩu hiện tại của bạn',true):''),'Tạo mã bàn giao'));
     case 'settings': return panel(context,settingsView(state));
-    case 'chat': return panel(context,chatView(state.chatProvider));
     case 'disable-chat':
       if(!window.confirm(translate('Ngắt kết nối và xóa khóa AI đã lưu?')))return;
       await api('/api/owner/chat-settings',send('POST',{disable:true}));
-      chatHistory.length=0;
       await context.refresh();return panel(context,settingsView(read()));
     case 'logout':
-      await api('/api/account/logout',send('POST',{}));chatHistory.length=0;
+      await api('/api/account/logout',send('POST',{}));
       context.close();await context.refresh();context.msg('Đã đăng xuất.');return;
     case 'history': {
       const orders=await api('/api/account/orders');
@@ -117,24 +107,15 @@ export async function featureSubmit(f,context){
   const data=Object.fromEntries(new FormData(f));
   const action=f.dataset.featureForm;
   try{
-    if(action==='chat'){
-      const user={role:'user',content:data.question.trim()};
-      if(!user.content)throw Error('Bạn hãy nhập câu hỏi.');
-      const messages=[...chatHistory.slice(-6),user].map(m=>({...m,content:m.content.slice(0,m.role==='user'?600:1800)}));
-      const {answer}=await api('/api/chat',send('POST',{messages}));
-      chatHistory.push(user,{role:'assistant',content:answer});
-      if(chatHistory.length>12)chatHistory.splice(0,2);
-      if(f.isConnected && context.open())panel(context,chatView(read().chatProvider));
-    }else if(action==='configure'){
+    if(action==='configure'){
       await api('/api/owner/chat-settings',send('POST',data));
-      f.reset();chatHistory.length=0;await context.refresh();
+      f.reset();await context.refresh();
       panel(context,settingsView(read()));context.msg('Nhà cung cấp đã trả lời tin thử.');
     }else if(action==='invite'){
       const result=await api('/api/owner/invite',send('POST',data));
       panel(context,secretView('Mã bàn giao','Gửi riêng cho '+data.username+'. Mã có hiệu lực 30 phút và chỉ dành cho tài khoản này.',result.invitation));
     }else{
       const result=await api('/api/account/'+action,send('POST',data));
-      chatHistory.length=0;
       if(result.recovery){
         // Show the one-time code even if the next catalog refresh fails.
         panel(context,secretView('Lưu mã khôi phục','Cất mã này ở nơi riêng tư để đặt lại mật khẩu nếu quên. Mã cũ (nếu có) đã hết hiệu lực.',result.recovery));

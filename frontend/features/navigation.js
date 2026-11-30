@@ -42,7 +42,6 @@ export function updateCartBadge(cart){
 export function updateNav(state,route){
   updateCartBadge(state.cart);
   document.querySelector('#trackBtn').hidden=!state.username;
-  document.querySelector('#chatLink').hidden=!state.chatProvider;
   document.querySelector('#accountLink span').textContent=translate(state.username?'Tài khoản':'Đăng nhập');
   for(const link of navigation.querySelectorAll('a')){
     if(link.hash===route)link.setAttribute('aria-current','page');else link.removeAttribute('aria-current');
