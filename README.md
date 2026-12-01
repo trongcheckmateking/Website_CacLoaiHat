@@ -48,7 +48,7 @@ Mã nguồn và quyền xem website là hai thiết lập độc lập. Xem quy�
 | Phân quyền, tuyến API và lưu ảnh | `backend/worker.mjs` |
 | Bảng, ràng buộc và kiểm tra tồn khi đặt hàng | `drizzle/0000_shop.sql` |
 
-Đơn và số túi được ghi trong cùng giao dịch. Khi giá hoặc tồn thay đổi, khách phải kiểm tra lại giỏ. Bấm gửi lại cùng yêu cầu sẽ trả về cùng đơn. Mỗi lần bán làm tăng phiên bản của sản phẩm để một màn hình sửa cũ không thể ghi đè tồn mới.
+Đơn và số túi được ghi trong cùng giao dịch. Khi giá hoặc tồn thay đổi, giỏ hiển thị giá mới hoặc số túi còn mua được. Khách bấm **Cập nhật túi này** để chấp nhận trước khi đặt. Nếu quy cách hết hàng hoặc ngừng bán thì xóa dòng đó. Thông tin giao hàng đang nhập được giữ khi chỉnh giỏ trong cùng cửa sổ thanh toán. Bấm gửi lại cùng yêu cầu sẽ trả về cùng đơn. Mỗi lần bán làm tăng phiên bản của sản phẩm để một màn hình sửa cũ không thể ghi đè tồn mới.
 
 
 

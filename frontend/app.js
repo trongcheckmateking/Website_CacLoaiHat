@@ -5,7 +5,7 @@ import {overview,fullCatalog,storeDetails} from './features/storefront.js';
 import {cartView} from './features/cart.js';
 import {featureClick,featureSubmit,togglePassword} from './features/account-chat.js';
 import {money,esc,art,samples} from './features/catalog.js';
-import {read,save,cartKey,changeCart,checkout,refresh,api,send} from './features/state.js';
+import {read,save,cartKey,entries,changeCart,checkout,refresh,api,send} from './features/state.js';
 import {defaultSearch, resultsMarkup} from './features/discovery.js';
 import {lookupForm, orderReceipt, shippingForm, orderCode} from './features/tracking.js';
 import {editor,additionalRow,editedProduct,ownerView} from './features/owner.js';
@@ -34,7 +34,14 @@ function detail(id,weight){
   show('<div class="detailArt">'+art(p)+'</div><h2 id="dialogTitle" translate="no">'+esc(p.name)+'</h2><p translate="no">'+esc(p.description)+'</p><fieldset><legend>Trọng lượng</legend><div class="filters">'+p.variants.map(w=>'<button class="chip" data-weight="'+w.grams+'" aria-pressed="'+(w.grams===grams)+'">'+w.grams+' g</button>').join('')+'</div></fieldset><div class="row"><strong>'+money(v.price)+' / túi</strong><span>'+(v.stock?'Còn '+v.stock+' túi':'Hết hàng')+(inCart?' · '+inCart+' trong giỏ':'')+'</span></div><form id="pick"><label class="field">Số túi<input class="qty" type="number" min="1" max="'+available+'" value="'+(available?1:0)+'" '+(available?'':'disabled')+' required></label><p class="error" role="alert"></p><div class="actions"><button class="btn" '+(available?'':'disabled')+'>Thêm vào giỏ</button><button class="secondary" name="buy" '+(available?'':'disabled')+'>Mua ngay</button></div></form>','product');
 }
 function cart(){
-  show(cartView(read()),'cart');
+  const state = read();
+  const previous = dialog.open && mode==='cart' ? $('#checkout') : null;
+  const draft = previous && previous.dataset.username===state.username ? new FormData(previous) : null;
+  show(cartView(state),'cart');
+  const form = $('#checkout');
+  if (draft && form) {
+    for (const [name,value] of draft) form.elements.namedItem(name).value=value;
+  }
 }
 function openEdit(id,template=false){
   const current=read().products.find(p=>p.id===id);
@@ -83,11 +90,24 @@ document.addEventListener('click',async e=>{
     return;
   }
   if(b.id==='viewOrders'){dialog.close();tab='orders';location.hash='owner';draw();return;}
-  if(b.dataset.line!==undefined||b.dataset.remove!==undefined){
-   const s=read(),l=s.cart[Number(b.dataset.line??b.dataset.remove)];
-   if(!l)return;
-   changeCart(s,l.id,l.grams,b.dataset.remove!==undefined?0:l.qty+Number(b.dataset.delta));
-   save(s);updateCartBadge(s.cart);cart();
+  const key=b.dataset.line ?? b.dataset.remove ?? b.dataset.accept;
+  if(key!==undefined){
+   if ($('#checkout')?.dataset.busy) return;
+   const state=read();
+   const line=entries(state).find(item=>item.id+':'+item.grams===key);
+   if (!line) { cart(); return; }
+   let qty;
+   if (b.hasAttribute('data-remove')) qty=0;
+   else if (b.hasAttribute('data-accept')) {
+     qty=Number(b.dataset.qty);
+     if (!line.p?.active || line.v?.price!==Number(b.dataset.price) ||
+         qty!==Math.min(line.qty,line.v.stock)) { cart(); return; }
+   } else {
+     if (!line.valid) { cart(); return; }
+     qty=line.qty+Number(b.dataset.delta);
+   }
+   changeCart(state,line.id,line.grams,qty);
+   save(state);updateCartBadge(state.cart);cart();
   }
  }catch(error){err(error);}
 });

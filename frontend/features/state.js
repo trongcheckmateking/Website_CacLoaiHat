@@ -31,8 +31,14 @@ export function changeCart(state,id,grams,qty){
   const p=state.products.find(p=>p.id===id);
   const v=p?.variants.find(v=>v.grams===grams);
   if(!Number.isInteger(qty) || qty<0 || (qty>0 && (!p?.active || !v || qty>v.stock))) throw Error('Số túi vượt quá lượng còn bán.');
-  state.cart=state.cart.filter(l=>l.id!==id || l.grams!==grams);
-  if(qty)state.cart.push({id,grams,qty,price:v.price,name:p.name});
+  const index = state.cart.findIndex(line=>line.id===id && line.grams===grams);
+  if (!qty) {
+    if (index>=0) state.cart.splice(index,1);
+    return;
+  }
+  const line = {id,grams,qty,price:v.price,name:p.name};
+  if (index<0) state.cart.push(line);
+  else state.cart[index]=line;
 }
 export async function checkout(form){
   const state=read();

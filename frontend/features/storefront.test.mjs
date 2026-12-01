@@ -27,3 +27,46 @@ test('the guest cart survives sign-in and shows delivery fields only with an acc
   assert.match(signedIn,/name="recipient"/);
   assert.doesNotMatch(signedIn,/id="checkoutLogin"/);
 });
+
+test('a stale bag needs an explicit price and stock update before checkout',()=>{
+  const state={username:'customer',products:structuredClone(samples),cart:[]};
+  changeCart(state,'macca',500,4);
+  changeCart(state,'dieu',250,1);
+  const offer=state.products[0].variants.find(v=>v.grams===500);
+  offer.price=160000;
+  offer.stock=2;
+
+  for (const username of ['customer',null]) {
+    const view=cartView({...state,username});
+    assert.match(view,/150\.000 ₫ \/ túi/);
+    assert.match(view,/Giá mới mỗi túi<\/span> <strong>160\.000 ₫/);
+    assert.match(view,/Số túi có thể đặt<\/span> <strong>2/);
+    assert.match(view,/data-accept="macca:500" data-price="160000" data-qty="2"/);
+    if (username) assert.match(view,/disabled>Đặt hàng COD/);
+  }
+  assert.equal(state.cart[0].qty,4);
+  changeCart(state,'macca',500,2);
+  assert.deepEqual(state.cart.map(l=>[l.id,l.qty,l.price]),[['macca',2,160000],['dieu',1,65000]]);
+  const updated=cartView(state);
+  assert.doesNotMatch(updated,/data-accept|disabled>Đặt hàng COD/);
+  assert.match(updated,/385\.000 ₫/);
+});
+
+test('zero stock, removed weights and hidden products can only be removed from checkout',()=>{
+  const state={username:'buyer',products:structuredClone(samples),cart:[]};
+  changeCart(state,'macca',500,2);
+  const product=state.products[0];
+  product.variants[1].stock=0;
+  assert.match(cartView(state),/Quy cách này đã hết hàng/);
+  product.active=false;
+  assert.match(cartView(state),/Quy cách này đã ngừng bán/);
+  product.active=true;
+  product.variants=product.variants.filter(v=>v.grams!==500);
+  const unavailable=cartView(state);
+  assert.match(unavailable,/Quy cách này đã ngừng bán/);
+  assert.doesNotMatch(unavailable,/data-accept=/);
+  assert.match(unavailable,/data-remove="macca:500"/);
+  assert.match(unavailable,/disabled>Đặt hàng COD/);
+  changeCart(state,'macca',500,0);
+  assert.match(cartView(state),/Giỏ đang trống/);
+});
