@@ -4,11 +4,11 @@ import {setupNavigation,updateNav,updateCartBadge,preferencesView,closeDrawer} f
 import {overview,fullCatalog,storeDetails} from './features/storefront.js';
 import {cartView} from './features/cart.js';
 import {featureClick,featureSubmit,togglePassword} from './features/account-chat.js';
-import {money,esc,art,samples} from './features/catalog.js';
+import {money,esc,art} from './features/catalog.js';
 import {read,save,cartKey,entries,changeCart,checkout,refresh,api,send} from './features/state.js';
 import {defaultSearch, resultsMarkup} from './features/discovery.js';
 import {lookupForm, orderReceipt, shippingForm, orderCode} from './features/tracking.js';
-import {editor,additionalRow,editedProduct,ownerView} from './features/owner.js';
+import {editor,macadamiaTemplate,setupProductPreview,additionalRow,editedProduct,ownerView} from './features/owner.js';
 const $=s=>document.querySelector(s), main=$('#main'), panel=$('#panel'), dialog=$('#dialog');
 let checkoutPending=false;
 let filters=defaultSearch(), tab='products', mode='', editing=null, selected=null, grams=0, timer;
@@ -46,8 +46,8 @@ function cart(){
 function openEdit(id,template=false){
   const current=read().products.find(p=>p.id===id);
   editing=current?structuredClone(current):null;
-  const draft=template?{...samples[0],active:false,variants:samples[0].variants.map(v=>({...v,stock:0}))}:null;
-  show(editor(current??draft),'edit');
+  show(editor(current??(template?macadamiaTemplate():null)),'edit');
+  setupProductPreview($('#editor'),current);
 }
 function resumeCheckout(){
   if(!checkoutPending || !read().username)return false;
@@ -75,8 +75,8 @@ document.addEventListener('click',async e=>{
   if(b.dataset.tab){tab=b.dataset.tab;await reload();return;}
   if(b.id==='fromSample'){openEdit(null,true);return;}
   if(b.id==='newProduct'||b.dataset.edit){openEdit(b.dataset.edit??null);return;}
-  if(b.id==='moreVariant'){$('#variants').insertAdjacentHTML('beforeend',additionalRow());localize($('#variants'));return;}
-  if(b.hasAttribute('data-remove-variant')){b.closest('.variant').remove();return;}
+  if(b.id==='moreVariant'){$('#variants').insertAdjacentHTML('beforeend',additionalRow());localize($('#variants'));b.form.dispatchEvent(new Event('input'));return;}
+  if(b.hasAttribute('data-remove-variant')){const form=b.form;b.closest('.variant').remove();form.dispatchEvent(new Event('input'));return;}
   if(b.dataset.order){
     if(b.dataset.status==='Đã xác nhận'){
       const order=read().orders.find(o=>o.id===b.dataset.order);

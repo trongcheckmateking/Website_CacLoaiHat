@@ -5,7 +5,7 @@ Website bán hạt cho một chủ cửa hàng. Khách chọn sản phẩm, quy 
 ## Bắt đầu với một sản phẩm thật
 
 1. Chủ mở **Đăng nhập → Chủ cửa hàng**, vào **Quản lý cửa hàng**, chọn **Thêm sản phẩm**, hoặc điền từ mẫu mắc ca khi danh mục đang trống.
-2. Nhập tên, loại hạt, mô tả, ảnh và từng quy cách (trọng lượng, giá bằng đồng Việt Nam, số túi). Đặt **Đang bán** rồi lưu.
+2. Nhập tên, loại hạt, mô tả, ảnh và từng quy cách (trọng lượng, giá bằng đồng Việt Nam, số túi). Mẫu mắc ca tạo sẵn dòng 250 g và 500 g, để trống giá và mặc định ẩn. Mở **Xem trước sản phẩm** để đối chiếu ảnh, giá và tồn khi đang nhập. Chọn **Đang bán → Lưu sản phẩm** khi muốn mở bán.
 3. Mở cửa hàng ở trình duyệt thứ hai. Chọn túi, nhập số lượng, thêm vào giỏ, đăng nhập tài khoản khách, nhập tên, số điện thoại, địa chỉ rồi đặt hàng.
 4. Chủ mở **Đơn hàng**, gọi thống nhất phí giao, bấm **Xác nhận**, nhập phí (0 đồng nếu miễn phí). Khi giao cho đơn vị vận chuyển chọn **Giao cho vận chuyển**, sau khi giao xong chọn **Hoàn tất**. Hủy đơn mới sẽ hoàn lại số túi. Màn hình quản trị đang mở tự cập nhật sau 30 giây.
 

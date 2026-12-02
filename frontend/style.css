@@ -249,3 +249,10 @@ footer.wrap { padding-bottom: max(85px, calc(74px + env(safe-area-inset-bottom))
 @media(prefers-reduced-motion:no-preference){
   #shopChatPanel:not([hidden]) { animation: toast-arrive 150ms var(--ease-settle); }
 }
+
+.productPreview { border-block: 1px solid var(--line); margin: 1rem 0; }
+.productPreview summary { cursor: pointer; padding: .8rem 0; font-weight: 650; }
+.productPreview p, .productPreview h3 { overflow-wrap: anywhere; }
+.productPreview table { width: 100%; border-collapse: collapse; margin-block: 1rem; }
+.productPreview caption { text-align: start; font-weight: 650; }
+.productPreview th, .productPreview td { text-align: start; padding: .45rem .2rem; border-bottom: 1px solid var(--line); }
